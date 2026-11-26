@@ -58,8 +58,7 @@ export default function Collection() {
   const {products} = useLoaderData();
 
   return (
-    <div className="collection">
-      <h1>Products</h1>
+    <div className="collection catalog">
       <PaginatedResourceSection
         connection={products}
         resourcesClassName="products-grid"
@@ -68,6 +67,7 @@ export default function Collection() {
           <ProductItem
             key={product.id}
             product={product}
+            index={index}
             loading={index < 8 ? 'eager' : undefined}
           />
         )}
@@ -85,6 +85,7 @@ const COLLECTION_ITEM_FRAGMENT = `#graphql
     id
     handle
     title
+    tags
     featuredImage {
       id
       altText

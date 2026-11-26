@@ -1,0 +1,112 @@
+/* Headern: logo i mitten, meny till vänster, konto/sök/varukorg till höger */
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-stone);
+}
+
+.inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.9rem 1rem;
+    min-height: var(--header-height);
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'logo ctas';
+    align-items: center;
+    gap: 1rem;
+
+    @media (min-width: 45em) {
+        grid-template-columns: 1fr auto 1fr;
+        grid-template-areas: 'menu logo ctas';
+        padding: 0.9rem 1.5rem;
+    }
+}
+
+.inner > .logo {
+    grid-area: logo;
+    justify-self: start;
+
+    @media (min-width: 45em) {
+        justify-self: center;
+    }
+}
+
+.inner :global(.header-menu-desktop) {
+    grid-area: menu;
+    margin-left: 0;
+}
+
+.inner :global(.header-ctas) {
+    grid-area: ctas;
+    justify-self: end;
+}
+
+.logo {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    text-decoration: none;
+    color: var(--color-ink);
+}
+
+.logo:hover {
+    text-decoration: none;
+}
+
+.logoName {
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 2.25rem;
+    letter-spacing: -0.015em;
+    transition: color 0.2s ease;
+}
+
+/* "CANDLE CO." med en tunn linje på varje sida */
+.logoSub {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    margin-top: calc(0.35rem + 2px);
+    font-family: var(--font-body);
+    font-size: 0.56rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.4em;
+    color: var(--color-ink);
+}
+
+.logoSub::before,
+.logoSub::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.6;
+}
+
+/* letter-spacing lägger luft efter sista bokstaven – kompensera så texten hamnar mitt emellan linjerna */
+.logoSub::after {
+    margin-left: -0.4em;
+}
+
+.logo:hover .logoName {
+    color: var(--color-accent);
+}
+
+@media (max-width: 48em) {
+    .logoName {
+        font-size: 1.6rem;
+    }
+
+    .logoSub {
+        font-size: 0.47rem;
+        gap: 0.6rem;
+    }
+}
