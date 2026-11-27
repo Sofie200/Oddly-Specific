@@ -5,7 +5,7 @@ import {useId} from 'react';
  * A side bar component with Overlay
  * @example
  * ```jsx
- * <Aside type="search" heading="SEARCH">
+ * <Aside type="search" heading="Search">
  *  <input type="search" />
  *  ...
  * </Aside>

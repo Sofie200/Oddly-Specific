@@ -7,8 +7,7 @@ import styles from './Header.module.css';
 /**
  * @param {HeaderProps}
  */
-export function Header({header, isLoggedIn, cart, publicStoreDomain}) {
-  const {menu} = header;
+export function Header({isLoggedIn, cart}) {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
@@ -16,12 +15,7 @@ export function Header({header, isLoggedIn, cart, publicStoreDomain}) {
           <span className={styles.logoName}>Oddly Specific</span>
           <span className={styles.logoSub}>Candle Co.</span>
         </NavLink>
-        <HeaderMenu
-          menu={menu}
-          viewport="desktop"
-          primaryDomainUrl={header.shop.primaryDomain.url}
-          publicStoreDomain={publicStoreDomain}
-        />
+        <HeaderMenu viewport="desktop" />
         <HeaderCtas isLoggedIn={isLoggedIn} cart={cart} />
       </div>
     </header>
@@ -29,58 +23,36 @@ export function Header({header, isLoggedIn, cart, publicStoreDomain}) {
 }
 
 /**
- * @param {{
- *   menu: HeaderProps['header']['menu'];
- *   primaryDomainUrl: HeaderProps['header']['shop']['primaryDomain']['url'];
- *   viewport: Viewport;
- *   publicStoreDomain: HeaderProps['publicStoreDomain'];
- * }}
+ * Huvudmenyn (uppe till vänster på desktop, och i mobilmenyn).
+ * Länkarna är fasta i koden i stället för att hämtas från Shopifys meny.
  */
-export function HeaderMenu({
-  menu,
-  primaryDomainUrl,
-  viewport,
-  publicStoreDomain,
-}) {
+const MAIN_NAV = [
+  {id: 'home', title: 'Home', url: '/'},
+  {id: 'moments', title: 'Moments', url: '/collections'},
+  {id: 'products', title: 'Products', url: '/collections/all'},
+];
+
+/**
+ * @param {{viewport: Viewport}}
+ */
+export function HeaderMenu({viewport}) {
   const className = `header-menu-${viewport}`;
   const {close} = useAside();
 
   return (
     <nav className={className} role="navigation">
-      {viewport === 'mobile' && (
+      {MAIN_NAV.map((item) => (
         <NavLink
-          className="nav-link"
+          className="header-menu-item nav-link"
           end
+          key={item.id}
           onClick={close}
           prefetch="intent"
-          to="/"
+          to={item.url}
         >
-          Home
+          {item.title}
         </NavLink>
-      )}
-      {(menu || FALLBACK_HEADER_MENU).items.map((item) => {
-        if (!item.url) return null;
-
-        // if the url is internal, we strip the domain
-        const url =
-          item.url.includes('myshopify.com') ||
-          item.url.includes(publicStoreDomain) ||
-          item.url.includes(primaryDomainUrl)
-            ? new URL(item.url).pathname
-            : item.url;
-        return (
-          <NavLink
-            className="header-menu-item nav-link"
-            end
-            key={item.id}
-            onClick={close}
-            prefetch="intent"
-            to={url}
-          >
-            {item.title}
-          </NavLink>
-        );
-      })}
+      ))}
     </nav>
   );
 }
@@ -160,7 +132,10 @@ function CartBadge({count}) {
         });
       }}
     >
-      Cart <span aria-label={`(items: ${count})`}>{count}</span>
+      Cart
+      <span className={styles.cartCount} aria-label={`(items: ${count})`}>
+        <span className={styles.cartCountNumber}>{count}</span>
+      </span>
     </a>
   );
 }
@@ -183,48 +158,6 @@ function CartBanner() {
   const cart = useOptimisticCart(originalCart);
   return <CartBadge count={cart?.totalQuantity ?? 0} />;
 }
-
-const FALLBACK_HEADER_MENU = {
-  id: 'gid://shopify/Menu/199655587896',
-  items: [
-    {
-      id: 'gid://shopify/MenuItem/461609500728',
-      resourceId: null,
-      tags: [],
-      title: 'Collections',
-      type: 'HTTP',
-      url: '/collections',
-      items: [],
-    },
-    {
-      id: 'gid://shopify/MenuItem/461609533496',
-      resourceId: null,
-      tags: [],
-      title: 'Blog',
-      type: 'HTTP',
-      url: '/blogs/journal',
-      items: [],
-    },
-    {
-      id: 'gid://shopify/MenuItem/461609566264',
-      resourceId: null,
-      tags: [],
-      title: 'Policies',
-      type: 'HTTP',
-      url: '/policies',
-      items: [],
-    },
-    {
-      id: 'gid://shopify/MenuItem/461609599032',
-      resourceId: 'gid://shopify/Page/92591030328',
-      tags: [],
-      title: 'About',
-      type: 'PAGE',
-      url: '/pages/about',
-      items: [],
-    },
-  ],
-};
 
 /** @typedef {'desktop' | 'mobile'} Viewport */
 /**

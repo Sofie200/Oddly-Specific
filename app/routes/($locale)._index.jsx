@@ -1,12 +1,35 @@
 import {Await, useLoaderData, Link} from 'react-router';
-import {Suspense} from 'react';
+import {Suspense, useEffect, useRef, useState} from 'react';
 import {Image} from '@shopify/hydrogen';
 import {ProductItem} from '~/components/ProductItem';
 import {MockShopNotice} from '~/components/MockShopNotice';
 import {Flame} from '~/components/Flame';
+import {AddToCartButton} from '~/components/AddToCartButton';
+import {useAside} from '~/components/Aside';
 import {labelColor} from '~/lib/labelColors';
 import {getForLine} from '~/lib/forLine';
 import styles from '~/styles/Home.module.css';
+
+/**
+ * Kollektionen i Shopify som styr urvalet "The oddest of the odd".
+ * Skapa en kollektion med just det här handle:t och lägg i de ljus ni vill visa.
+ */
+const ODDEST_COLLECTION_HANDLE = 'oddest-of-the-odd';
+
+/**
+ * Taggen som väljer veckans ljus. Sätt den på ett ljus i Shopify-admin.
+ */
+const WEEKLY_TAG = 'weekly';
+
+/**
+ * Doftnoterna hämtas från metafälten custom.top_note, custom.heart_note
+ * och custom.base_note på produkten.
+ */
+const NOTE_LABELS = [
+  {key: 'top', label: 'Top'},
+  {key: 'heart', label: 'Heart'},
+  {key: 'base', label: 'Base'},
+];
 
 /**
  * Visas under "Shop by moment" om butiken inte har några collections än.
@@ -40,7 +63,7 @@ export async function loader(args) {
 
 /**
  * Collections = "moments". Shopifys automatiska "Home page"-collection
- * (frontpage) och "all" filtreras bort.
+ * (frontpage), "all" och urvalet "oddest-of-the-odd" filtreras bort.
  * @param {Route.LoaderArgs}
  */
 async function loadCriticalData({context}) {
@@ -49,7 +72,9 @@ async function loadCriticalData({context}) {
   ]);
 
   const moments = collections.nodes
-    .filter((c) => !['frontpage', 'all'].includes(c.handle))
+    .filter(
+      (c) => !['frontpage', 'all', ODDEST_COLLECTION_HANDLE].includes(c.handle),
+    )
     .slice(0, 4);
 
   return {
@@ -70,7 +95,21 @@ function loadDeferredData({context}) {
       return null;
     });
 
-  return {products};
+  const oddest = context.storefront
+    .query(ODDEST_QUERY, {variables: {handle: ODDEST_COLLECTION_HANDLE}})
+    .catch((error) => {
+      console.error(error);
+      return null;
+    });
+
+  const weekly = context.storefront
+    .query(WEEKLY_QUERY, {variables: {query: `tag:${WEEKLY_TAG}`}})
+    .catch((error) => {
+      console.error(error);
+      return null;
+    });
+
+  return {products, oddest, weekly};
 }
 
 export default function Homepage() {
@@ -81,8 +120,8 @@ export default function Homepage() {
       {data.isShopLinked ? null : <MockShopNotice />}
       <Hero />
       <Moments moments={data.moments} />
-      <LabelWall products={data.products} />
-      <CandleOfTheWeek products={data.products} />
+      <OddestOfTheOdd oddest={data.oddest} products={data.products} />
+      <CandleOfTheWeek weekly={data.weekly} products={data.products} />
     </div>
   );
 }
@@ -95,7 +134,7 @@ function Hero() {
   return (
     <section className={styles.hero}>
       <div className={styles.heroText}>
-        <p className={styles.kicker}>Scented candles · Est. this semester</p>
+        <p className={styles.kicker}>Scented candles · Est. 2026</p>
         <h1 className={styles.heroTitle}>
           Candles for moments nobody else makes candles{' '}
           <span className={styles.nowrap}>
@@ -131,8 +170,9 @@ function Moments({moments}) {
       <div className={styles.sectionHead}>
         <h2 className={styles.sectionTitle}>Shop by moment</h2>
         <p className={styles.sectionIntro}>
-          Not &ldquo;vanilla&rdquo;. Not &ldquo;fresh linen&rdquo;. Pick the
-          situation, we&rsquo;ll handle the smell.
+          Not &ldquo;vanilla&rdquo; or &ldquo;fresh linen&rdquo;.
+          <br />
+          Pick an Oddly Specific smell for each occasion.
         </p>
       </div>
       <div className={styles.moments}>
@@ -163,36 +203,48 @@ function Moments({moments}) {
 }
 
 /* ------------------------------------------------------------------ */
-/* The label wall                                                      */
+/* The oddest of the odd                                               */
 /* ------------------------------------------------------------------ */
 
 /**
- * @param {{products: Promise<HomeProductsQuery | null>}}
+ * Urval av de mest udda dofterna, hämtat från kollektionen
+ * ODDEST_COLLECTION_HANDLE. Finns inte kollektionen än visas de senaste
+ * ljusen i stället, så sektionen aldrig blir tom.
+ * @param {{
+ *   oddest: Promise<OddestQuery | null>;
+ *   products: Promise<HomeProductsQuery | null>;
+ * }}
  */
-function LabelWall({products}) {
+function OddestOfTheOdd({oddest, products}) {
   return (
-    <section className={styles.section} aria-labelledby="label-wall">
+    <section className={styles.section} aria-labelledby="oddest">
       <div className={styles.sectionHead}>
-        <h2 id="label-wall" className={styles.sectionTitle}>
-          The label wall
+        <h2 id="oddest" className={styles.sectionTitle}>
+          The oddest of the odd
         </h2>
         <Link className="nav-link" to="/collections/all">
           View all candles
         </Link>
       </div>
       <Suspense fallback={<p>Lighting the candles…</p>}>
-        <Await resolve={products}>
-          {(response) => (
-            <div className="products-grid">
-              {(response?.products.nodes ?? []).map((product, index) => (
-                <ProductItem
-                  key={product.id}
-                  product={product}
-                  index={index}
-                />
-              ))}
-            </div>
-          )}
+        <Await resolve={Promise.all([oddest, products])}>
+          {([oddestResponse, productsResponse]) => {
+            const curated = oddestResponse?.collection?.products.nodes ?? [];
+            const list = curated.length
+              ? curated
+              : (productsResponse?.products.nodes ?? []);
+            return (
+              <div className="products-grid">
+                {list.map((product, index) => (
+                  <ProductItem
+                    key={product.id}
+                    product={product}
+                    index={index}
+                  />
+                ))}
+              </div>
+            );
+          }}
         </Await>
       </Suspense>
     </section>
@@ -204,19 +256,30 @@ function LabelWall({products}) {
 /* ------------------------------------------------------------------ */
 
 /**
- * Plockar första produkten som har en beskrivning.
- * @param {{products: Promise<HomeProductsQuery | null>}}
+ * Visar ljuset som har taggen WEEKLY_TAG. Finns inget sådant visas
+ * första ljuset med en beskrivning bland de senaste.
+ * @param {{
+ *   weekly: Promise<WeeklyQuery | null>;
+ *   products: Promise<HomeProductsQuery | null>;
+ * }}
  */
-function CandleOfTheWeek({products}) {
+function CandleOfTheWeek({weekly, products}) {
   return (
     <Suspense fallback={null}>
-      <Await resolve={products}>
-        {(response) => {
-          const nodes = response?.products.nodes ?? [];
-          const product = nodes.find((p) => p.description) ?? nodes[0];
+      <Await resolve={Promise.all([weekly, products])}>
+        {([weeklyResponse, productsResponse]) => {
+          const nodes = productsResponse?.products.nodes ?? [];
+          const product =
+            weeklyResponse?.products.nodes[0] ??
+            nodes.find((p) => p.description) ??
+            nodes[0];
           if (!product) return null;
           const image = product.featuredImage;
           const forLine = getForLine(product);
+          const notes = NOTE_LABELS.map(({key, label}) => ({
+            label,
+            value: product[key]?.value,
+          })).filter((note) => note.value);
           return (
             <section className={styles.weekly}>
               <div className={styles.weeklyImage}>
@@ -237,25 +300,102 @@ function CandleOfTheWeek({products}) {
                 {forLine ? (
                   <p className={styles.weeklyFor}>For: {forLine}</p>
                 ) : null}
-                {product.description ? (
-                  <p className={styles.weeklyDescription}>
-                    {product.description}
-                  </p>
+                {product.descriptionHtml ? (
+                  <div
+                    className={styles.weeklyDescription}
+                    // Beskrivningen som HTML från Shopify, så att stycken
+                    // och radbrytningar från admin syns
+                    dangerouslySetInnerHTML={{__html: product.descriptionHtml}}
+                  />
                 ) : null}
-                <Link
-                  className="pill pill--light"
-                  to={`/products/${product.handle}`}
-                  prefetch="intent"
-                >
-                  <Flame />
-                  Light it up
-                </Link>
+                {notes.length ? (
+                  <dl className={styles.notes}>
+                    {notes.map((note) => (
+                      <div key={note.label} className={styles.note}>
+                        <dt className={styles.noteLabel}>{note.label}</dt>
+                        <dd className={styles.noteValue}>{note.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+                <WeeklyAddToCart
+                  variant={product.selectedOrFirstAvailableVariant}
+                />
               </div>
             </section>
           );
         }}
       </Await>
     </Suspense>
+  );
+}
+
+/**
+ * Egen komponent så att useAside kan användas (hooks får inte anropas
+ * inuti Await:s render-funktion).
+ * Effekt: vid hover rullar texten upp och byts mot "Yes, this one →".
+ * Vid klick ritas en bock och "Added to cart" visas innan varukorgen öppnas.
+ * @param {{variant: HomeProduct['selectedOrFirstAvailableVariant']}}
+ */
+function WeeklyAddToCart({variant}) {
+  const {open} = useAside();
+  const [added, setAdded] = useState(false);
+  const timers = useRef([]);
+  const available = Boolean(variant?.availableForSale);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
+
+  function handleClick() {
+    setAdded(true);
+    timers.current.push(
+      setTimeout(() => open('cart'), 700),
+      setTimeout(() => setAdded(false), 2000),
+    );
+  }
+
+  return (
+    <AddToCartButton
+      className={`${styles.cartButton} ${added ? styles.cartButtonAdded : ''}`}
+      disabled={!available}
+      onClick={handleClick}
+      lines={
+        variant
+          ? [{merchandiseId: variant.id, quantity: 1, selectedVariant: variant}]
+          : []
+      }
+    >
+      {!available ? (
+        'Sold out'
+      ) : added ? (
+        <span key="added" className={styles.cartAdded}>
+          <svg
+            className={styles.check}
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 12.5l5 5L20 6.5" />
+          </svg>
+          Added to cart
+        </span>
+      ) : (
+        <span className={styles.roll}>
+          <span className={styles.rollFront}>Add to cart</span>
+          <span className={styles.rollBack} aria-hidden="true">
+            Yes, this one →
+          </span>
+        </span>
+      )}
+    </AddToCartButton>
   );
 }
 
@@ -279,13 +419,14 @@ const MOMENTS_QUERY = `#graphql
   }
 `;
 
-const HOME_PRODUCTS_QUERY = `#graphql
+const HOME_PRODUCT_FRAGMENT = `#graphql
   fragment HomeProduct on Product {
     id
     title
     handle
     tags
     description(truncateAt: 260)
+    descriptionHtml
     priceRange {
       minVariantPrice {
         amount
@@ -299,7 +440,76 @@ const HOME_PRODUCTS_QUERY = `#graphql
       width
       height
     }
+    selectedOrFirstAvailableVariant {
+      id
+      availableForSale
+      title
+      price {
+        amount
+        currencyCode
+      }
+      image {
+        id
+        url
+        altText
+        width
+        height
+      }
+      selectedOptions {
+        name
+        value
+      }
+      product {
+        title
+        handle
+      }
+    }
   }
+`;
+
+const ODDEST_QUERY = `#graphql
+  query Oddest(
+    $handle: String!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    collection(handle: $handle) {
+      id
+      products(first: 8) {
+        nodes {
+          ...HomeProduct
+        }
+      }
+    }
+  }
+  ${HOME_PRODUCT_FRAGMENT}
+`;
+
+const WEEKLY_QUERY = `#graphql
+  query Weekly(
+    $query: String!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    products(first: 1, query: $query) {
+      nodes {
+        ...HomeProduct
+        top: metafield(namespace: "custom", key: "top_note") {
+          value
+        }
+        heart: metafield(namespace: "custom", key: "heart_note") {
+          value
+        }
+        base: metafield(namespace: "custom", key: "base_note") {
+          value
+        }
+      }
+    }
+  }
+  ${HOME_PRODUCT_FRAGMENT}
+`;
+
+const HOME_PRODUCTS_QUERY = `#graphql
   query HomeProducts($country: CountryCode, $language: LanguageCode)
     @inContext(country: $country, language: $language) {
     products(first: 8, sortKey: CREATED_AT) {
@@ -308,10 +518,13 @@ const HOME_PRODUCTS_QUERY = `#graphql
       }
     }
   }
+  ${HOME_PRODUCT_FRAGMENT}
 `;
 
 /** @typedef {import('./+types/_index').Route} Route */
 /** @typedef {import('storefrontapi.generated').MomentCollectionFragment} MomentCollectionFragment */
 /** @typedef {import('storefrontapi.generated').HomeProductFragment} HomeProduct */
 /** @typedef {import('storefrontapi.generated').HomeProductsQuery} HomeProductsQuery */
+/** @typedef {import('storefrontapi.generated').OddestQuery} OddestQuery */
+/** @typedef {import('storefrontapi.generated').WeeklyQuery} WeeklyQuery */
 /** @typedef {ReturnType<typeof useLoaderData<typeof loader>>} LoaderReturnData */

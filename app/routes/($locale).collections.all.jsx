@@ -7,7 +7,7 @@ import {ProductItem} from '~/components/ProductItem';
  * @type {Route.MetaFunction}
  */
 export const meta = () => {
-  return [{title: `Hydrogen | Products`}];
+  return [{title: `All the oddly specific ones | Oddly Specific`}];
 };
 
 /**
@@ -59,6 +59,7 @@ export default function Collection() {
 
   return (
     <div className="collection catalog">
+      <h1 className="catalog-title">All the oddly specific ones</h1>
       <PaginatedResourceSection
         connection={products}
         resourcesClassName="products-grid"

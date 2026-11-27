@@ -3,15 +3,13 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--color-bg);
-    border-bottom: 1px solid var(--color-stone);
+    background: var(--color-ochre-light);
 }
 
 .inner {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0.9rem 1rem;
-    min-height: var(--header-height);
+    padding: 1.75rem 1rem;
     box-sizing: border-box;
     display: grid;
     grid-template-columns: 1fr auto;
@@ -22,7 +20,7 @@
     @media (min-width: 45em) {
         grid-template-columns: 1fr auto 1fr;
         grid-template-areas: 'menu logo ctas';
-        padding: 0.9rem 1.5rem;
+        padding: 1.75rem 1.5rem;
     }
 }
 
@@ -62,7 +60,7 @@
     font-family: var(--font-headings);
     font-style: italic;
     font-weight: 400;
-    font-size: 2.25rem;
+    font-size: 1.9rem;
     letter-spacing: -0.015em;
     transition: color 0.2s ease;
 }
@@ -75,7 +73,7 @@
     width: 100%;
     margin-top: calc(0.35rem + 2px);
     font-family: var(--font-body);
-    font-size: 0.56rem;
+    font-size: 0.5rem;
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.4em;
@@ -102,11 +100,47 @@
 
 @media (max-width: 48em) {
     .logoName {
-        font-size: 1.6rem;
+        font-size: 1.4rem;
     }
 
     .logoSub {
-        font-size: 0.47rem;
+        font-size: 0.43rem;
         gap: 0.6rem;
     }
+}
+
+/* Antalet varor i varukorgen i en ring (bara ram, ingen fyllning).
+   Ringen har samma textstorlek som "Cart", så enheten "cap" blir exakt
+   höjden på versalen C. Siffran inuti är mindre (.cartCountNumber). */
+.cartCount {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: inherit;
+    height: calc(1em * 0.72 + 3px); /* reserv för äldre webbläsare */
+    height: calc(1cap + 8px);
+    min-width: calc(1em * 0.72 + 3px);
+    min-width: calc(1cap + 8px);
+    padding: 0 0.15em;
+    margin-left: 0.3em;
+    box-sizing: border-box;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    line-height: 1;
+    letter-spacing: 0;
+    /* overflow: hidden gör att ringens underkant hamnar på textens baslinje,
+       så den står i linje med C:et i Cart */
+    overflow: hidden;
+    vertical-align: baseline;
+    /* Flyttar upp ringen ett par px från baslinjen */
+    position: relative;
+    top: -2px;
+}
+
+.cartCountNumber {
+    font-size: 0.5rem;
+    font-weight: 500;
+    /* Klipper bort luften för över- och underhäng så att centreringen
+       utgår från själva siffran (versalhöjd till baslinje), inte radhöjden */
+    text-box: trim-both cap alphabetic;
 }

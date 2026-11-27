@@ -13,6 +13,12 @@
     background: var(--color-ochre);
     color: var(--color-ink);
     overflow: hidden;
+    /* Luft mellan heron och "Shop by moment" */
+    margin-bottom: 1.5rem;
+
+    @media (min-width: 45em) {
+        margin-bottom: 2.5rem;
+    }
 }
 
 .heroText {
@@ -53,7 +59,8 @@
     width: 0.38em;
     height: 0.62em;
     margin-left: 0.12em;
-    vertical-align: baseline;
+    /* Negativt värde flyttar lågan en aning nedåt i förhållande till texten */
+    vertical-align: -0.06em;
 }
 
 .heroButtons {
@@ -168,7 +175,7 @@
     color: var(--color-cream);
 
     @media (min-width: 45em) {
-        padding: 3.5rem 3rem;
+        padding: 3.5rem 1.25rem 3.5rem 3rem;
     }
 }
 
@@ -224,9 +231,157 @@
     color: var(--color-terracotta);
 }
 
+.weeklyDescription p + p {
+    margin-top: 0.75rem;
+}
+
 .weeklyDescription {
     max-width: 480px;
-    margin: 0 0 2rem;
+    margin: 0 0 1.75rem;
     font-size: 1.05rem;
     line-height: 1.6;
+}
+
+/* Doftnoterna Top / Heart / Base */
+.notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    max-width: 480px;
+    margin: 0 0 2rem;
+}
+
+.note {
+    border-top: 1px solid var(--color-stone);
+    padding-top: 0.6rem;
+}
+
+.noteLabel {
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--color-stone);
+}
+
+.noteValue {
+    margin: 0.3rem 0 0;
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.05rem;
+    line-height: 1.25;
+}
+
+/* Add to cart i veckans ljus */
+.cartButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.9rem 1.8rem;
+    border: 1px solid var(--color-cream);
+    border-radius: 999px;
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.3s ease, border-color 0.3s ease,
+        transform 0.25s ease;
+}
+
+.cartButton:hover:not(:disabled),
+.cartButton:focus-visible {
+    background: var(--color-terracotta);
+    border-color: var(--color-terracotta);
+    transform: translateY(-2px);
+}
+
+.cartButton:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+}
+
+.cartButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Texten rullar: "Add to cart" glider upp, "Yes, this one →" kommer underifrån */
+.roll {
+    display: inline-grid;
+    overflow: hidden;
+    line-height: 1.3;
+}
+
+.rollFront,
+.rollBack {
+    grid-area: 1 / 1;
+    text-align: center;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rollBack {
+    transform: translateY(110%);
+}
+
+.cartButton:hover .rollFront,
+.cartButton:focus-visible .rollFront {
+    transform: translateY(-110%);
+}
+
+.cartButton:hover .rollBack,
+.cartButton:focus-visible .rollBack {
+    transform: translateY(0);
+}
+
+/* Efter klick: knappen studsar och en bock ritas fram */
+.cartButtonAdded {
+    background: var(--color-terracotta);
+    border-color: var(--color-terracotta);
+    animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.cartAdded {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    animation: labelIn 0.3s ease;
+}
+
+.check path {
+    stroke-dasharray: 26;
+    stroke-dashoffset: 26;
+    animation: draw 0.4s 0.1s ease forwards;
+}
+
+@keyframes draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes pop {
+    0% {
+        transform: scale(1);
+    }
+
+    40% {
+        transform: scale(1.08);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes labelIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
