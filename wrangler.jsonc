@@ -1,0 +1,22 @@
+// Cloudflare Workers-konfig för Oddly Specific (Hydrogen).
+// Bygg först med `npm run build` – då skapas dist/server (själva workern)
+// och dist/client (CSS, JS, bilder). Deploya sedan med `npm run cf:deploy`.
+{
+  "name": "oddly-specific",
+  // Serverbygget från Hydrogen – samma worker-format som Oxygen använder
+  "main": "./dist/server/index.js",
+  // Samma datum som Hydrogens egen Oxygen-konfig (dist/server/oxygen.json)
+  "compatibility_date": "2025-04-01",
+  // Bygget är redan färdigt från `npm run build`, wrangler ska inte bunta om det
+  "no_bundle": true,
+  "find_additional_modules": false,
+  // Statiska filer (CSS, JS, bilder) serveras direkt av Cloudflare
+  "assets": {
+    "directory": "./dist/client"
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Hemligheterna (PUBLIC_STORE_DOMAIN, tokens, SESSION_SECRET osv.) läggs in
+  // med `npx wrangler secret bulk .env` – aldrig här i filen.
+}
