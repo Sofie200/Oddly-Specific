@@ -49,6 +49,17 @@ export const meta = () => {
 };
 
 /**
+ * Hämta inte om startsidans data när något läggs i varukorgen –
+ * varukorgen uppdateras ändå via root-loadern. Annars laddas sektionerna
+ * om och blinkar till vid varje "Add to cart".
+ * @type {Route.ShouldRevalidateFunction}
+ */
+export function shouldRevalidate({formAction, defaultShouldRevalidate}) {
+  if (formAction && formAction.endsWith('/cart')) return false;
+  return defaultShouldRevalidate;
+}
+
+/**
  * @param {Route.LoaderArgs} args
  */
 export async function loader(args) {
@@ -109,7 +120,29 @@ function loadDeferredData({context}) {
       return null;
     });
 
-  return {products, oddest, weekly};
+  // Slå ihop svaren här i loadern i stället för i komponenterna. Ett
+  // Promise.all i JSX skapar ett nytt promise vid varje rendering, vilket
+  // får <Await> att börja om och montera om sektionen (och knappen i den).
+  const oddestProducts = Promise.all([oddest, products]).then(
+    ([oddestResponse, productsResponse]) => {
+      const curated = oddestResponse?.collection?.products.nodes ?? [];
+      return curated.length ? curated : (productsResponse?.products.nodes ?? []);
+    },
+  );
+
+  const weeklyProduct = Promise.all([weekly, products]).then(
+    ([weeklyResponse, productsResponse]) => {
+      const nodes = productsResponse?.products.nodes ?? [];
+      return (
+        weeklyResponse?.products.nodes[0] ??
+        nodes.find((p) => p.description) ??
+        nodes[0] ??
+        null
+      );
+    },
+  );
+
+  return {oddestProducts, weeklyProduct};
 }
 
 export default function Homepage() {
@@ -120,8 +153,8 @@ export default function Homepage() {
       {data.isShopLinked ? null : <MockShopNotice />}
       <Hero />
       <Moments moments={data.moments} />
-      <OddestOfTheOdd oddest={data.oddest} products={data.products} />
-      <CandleOfTheWeek weekly={data.weekly} products={data.products} />
+      <OddestOfTheOdd products={data.oddestProducts} />
+      <CandleOfTheWeek product={data.weeklyProduct} />
     </div>
   );
 }
@@ -210,12 +243,9 @@ function Moments({moments}) {
  * Urval av de mest udda dofterna, hämtat från kollektionen
  * ODDEST_COLLECTION_HANDLE. Finns inte kollektionen än visas de senaste
  * ljusen i stället, så sektionen aldrig blir tom.
- * @param {{
- *   oddest: Promise<OddestQuery | null>;
- *   products: Promise<HomeProductsQuery | null>;
- * }}
+ * @param {{products: Promise<HomeProduct[]>}}
  */
-function OddestOfTheOdd({oddest, products}) {
+function OddestOfTheOdd({products}) {
   return (
     <section className={styles.section} aria-labelledby="oddest">
       <div className={styles.sectionHead}>
@@ -227,24 +257,14 @@ function OddestOfTheOdd({oddest, products}) {
         </Link>
       </div>
       <Suspense fallback={<p>Lighting the candles…</p>}>
-        <Await resolve={Promise.all([oddest, products])}>
-          {([oddestResponse, productsResponse]) => {
-            const curated = oddestResponse?.collection?.products.nodes ?? [];
-            const list = curated.length
-              ? curated
-              : (productsResponse?.products.nodes ?? []);
-            return (
-              <div className="products-grid">
-                {list.map((product, index) => (
-                  <ProductItem
-                    key={product.id}
-                    product={product}
-                    index={index}
-                  />
-                ))}
-              </div>
-            );
-          }}
+        <Await resolve={products}>
+          {(list) => (
+            <div className="products-grid">
+              {list.map((product, index) => (
+                <ProductItem key={product.id} product={product} index={index} />
+              ))}
+            </div>
+          )}
         </Await>
       </Suspense>
     </section>
@@ -258,21 +278,13 @@ function OddestOfTheOdd({oddest, products}) {
 /**
  * Visar ljuset som har taggen WEEKLY_TAG. Finns inget sådant visas
  * första ljuset med en beskrivning bland de senaste.
- * @param {{
- *   weekly: Promise<WeeklyQuery | null>;
- *   products: Promise<HomeProductsQuery | null>;
- * }}
+ * @param {{product: Promise<WeeklyProduct | HomeProduct | null>}}
  */
-function CandleOfTheWeek({weekly, products}) {
+function CandleOfTheWeek({product: productPromise}) {
   return (
     <Suspense fallback={null}>
-      <Await resolve={Promise.all([weekly, products])}>
-        {([weeklyResponse, productsResponse]) => {
-          const nodes = productsResponse?.products.nodes ?? [];
-          const product =
-            weeklyResponse?.products.nodes[0] ??
-            nodes.find((p) => p.description) ??
-            nodes[0];
+      <Await resolve={productPromise}>
+        {(product) => {
           if (!product) return null;
           const image = product.featuredImage;
           const forLine = getForLine(product);
@@ -524,7 +536,5 @@ const HOME_PRODUCTS_QUERY = `#graphql
 /** @typedef {import('./+types/_index').Route} Route */
 /** @typedef {import('storefrontapi.generated').MomentCollectionFragment} MomentCollectionFragment */
 /** @typedef {import('storefrontapi.generated').HomeProductFragment} HomeProduct */
-/** @typedef {import('storefrontapi.generated').HomeProductsQuery} HomeProductsQuery */
-/** @typedef {import('storefrontapi.generated').OddestQuery} OddestQuery */
-/** @typedef {import('storefrontapi.generated').WeeklyQuery} WeeklyQuery */
+/** @typedef {import('storefrontapi.generated').WeeklyQuery['products']['nodes'][number]} WeeklyProduct */
 /** @typedef {ReturnType<typeof useLoaderData<typeof loader>>} LoaderReturnData */
