@@ -1,0 +1,63 @@
+/* Produktsidan – Oddly Specific */
+
+.product {
+    display: grid;
+    gap: 2rem;
+    align-items: start;
+
+    @media (min-width: 45em) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 4rem;
+    }
+}
+
+/* Bilden i en ram med etikettfärgen, som på produktkorten */
+.media {
+    background: var(--label, var(--color-stone));
+    border-radius: 20px;
+    padding: 14px;
+}
+
+.imageWrap {
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 1 / 1;
+}
+
+.imageWrap img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+}
+
+/* Texten bredvid följer med när man scrollar på större skärmar */
+.info {
+    @media (min-width: 45em) {
+        position: sticky;
+        top: calc(var(--header-height) + 2rem);
+        padding-top: 1rem;
+    }
+}
+
+.price {
+    margin-bottom: 1.5rem;
+    font-size: 1.25rem;
+    letter-spacing: 0.02em;
+}
+
+.description {
+    max-width: 520px;
+    margin-bottom: 2rem;
+    font-size: 1.05rem;
+    line-height: 1.6;
+}
+
+.description p {
+    margin: 0;
+}
+
+.description p + p {
+    margin-top: 0.75rem;
+}

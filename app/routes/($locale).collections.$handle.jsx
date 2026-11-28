@@ -3,12 +3,14 @@ import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {ProductItem} from '~/components/ProductItem';
+import {PageTitle} from '~/components/PageTitle';
+import {MOMENT_HANDLES_QUERY, momentNumber} from '~/lib/moments';
 
 /**
  * @type {Route.MetaFunction}
  */
 export const meta = ({data}) => {
-  return [{title: `Hydrogen | ${data?.collection.title ?? ''} Collection`}];
+  return [{title: `${data?.collection.title ?? ''} | Oddly Specific`}];
 };
 
 /**
@@ -40,11 +42,11 @@ async function loadCriticalData({context, params, request}) {
     throw redirect('/collections');
   }
 
-  const [{collection}] = await Promise.all([
+  const [{collection}, {collections}] = await Promise.all([
     storefront.query(COLLECTION_QUERY, {
       variables: {handle, ...paginationVariables},
-      // Add other queries here, so that they are loaded in parallel
     }),
+    storefront.query(MOMENT_HANDLES_QUERY),
   ]);
 
   if (!collection) {
@@ -58,6 +60,8 @@ async function loadCriticalData({context, params, request}) {
 
   return {
     collection,
+    // Momentets nummer, t.ex. "01" – null för kollektioner som inte är moments
+    moment: momentNumber(collections.nodes, collection.handle),
   };
 }
 
@@ -73,12 +77,22 @@ function loadDeferredData({context}) {
 
 export default function Collection() {
   /** @type {LoaderReturnData} */
-  const {collection} = useLoaderData();
+  const {collection, moment} = useLoaderData();
 
   return (
-    <div className="collection">
-      <h1>{collection.title}</h1>
-      <p className="collection-description">{collection.description}</p>
+    <div className="collection catalog">
+      <PageTitle
+        breadcrumb={
+          moment
+            ? [{label: 'Moments', to: '/collections'}, {label: moment}]
+            : null
+        }
+      >
+        {collection.title}
+      </PageTitle>
+      {collection.description ? (
+        <p className="collection-description">{collection.description}</p>
+      ) : null}
       <PaginatedResourceSection
         connection={collection.products}
         resourcesClassName="products-grid"

@@ -1,0 +1,128 @@
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.9rem 1.8rem;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease,
+        transform 0.25s ease;
+}
+
+/* Ljus knapp – på mörk bakgrund (veckans ljus) */
+.light {
+    background: var(--color-cream);
+    border-color: var(--color-cream);
+    color: var(--color-ink);
+}
+
+/* Mörk knapp – på ljus bakgrund (produktsidan) */
+.dark {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-cream);
+}
+
+.button:hover:not(:disabled),
+.button:focus-visible,
+.added {
+    background: var(--color-terracotta);
+    border-color: var(--color-terracotta);
+    color: var(--color-ink);
+}
+
+.button:hover:not(:disabled),
+.button:focus-visible {
+    transform: translateY(-2px);
+}
+
+.button:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Texten rullar: "Add to cart" glider upp, "Yes, this one →" kommer underifrån */
+.roll {
+    display: inline-grid;
+    overflow: hidden;
+    line-height: 1.3;
+}
+
+.rollFront,
+.rollBack {
+    grid-area: 1 / 1;
+    text-align: center;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rollBack {
+    transform: translateY(110%);
+}
+
+.button:hover .rollFront,
+.button:focus-visible .rollFront {
+    transform: translateY(-110%);
+}
+
+.button:hover .rollBack,
+.button:focus-visible .rollBack {
+    transform: translateY(0);
+}
+
+/* Efter klick: knappen studsar och en bock ritas fram */
+.added {
+    animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.addedLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    animation: labelIn 0.3s ease;
+}
+
+.check path {
+    stroke-dasharray: 26;
+    stroke-dashoffset: 26;
+    animation: draw 0.4s 0.1s ease forwards;
+}
+
+@keyframes draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes pop {
+    0% {
+        transform: scale(1);
+    }
+
+    40% {
+        transform: scale(1.08);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes labelIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}

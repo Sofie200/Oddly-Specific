@@ -6,18 +6,22 @@ import {
   getProductOptions,
   getAdjacentAndFirstAvailableVariants,
   useSelectedOptionInUrlParam,
+  Image,
 } from '@shopify/hydrogen';
 import {ProductPrice} from '~/components/ProductPrice';
-import {ProductImage} from '~/components/ProductImage';
 import {ProductForm} from '~/components/ProductForm';
+import {PageTitle} from '~/components/PageTitle';
+import {ScentNotes} from '~/components/ScentNotes';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
+import {labelColor} from '~/lib/labelColors';
+import styles from '~/styles/Product.module.css';
 
 /**
  * @type {Route.MetaFunction}
  */
 export const meta = ({data}) => {
   return [
-    {title: `Hydrogen | ${data?.product.title ?? ''}`},
+    {title: `${data?.product.title ?? ''} | Oddly Specific`},
     {
       rel: 'canonical',
       href: `/products/${data?.product.handle}`,
@@ -51,11 +55,11 @@ async function loadCriticalData({context, params, request}) {
     throw new Error('Expected product handle to be defined');
   }
 
-  const [{product}] = await Promise.all([
+  const [{product}, {products}] = await Promise.all([
     storefront.query(PRODUCT_QUERY, {
       variables: {handle, selectedOptions: getSelectedProductOptions(request)},
     }),
-    // Add other queries here, so that they are loaded in parallel
+    storefront.query(PRODUCT_NUMBERS_QUERY),
   ]);
 
   if (!product?.id) {
@@ -65,8 +69,14 @@ async function loadCriticalData({context, params, request}) {
   // The API handle might be localized, so redirect to the localized handle
   redirectIfHandleIsLocalized(request, {handle, data: product});
 
+  // Ljusets nummer (No. 01–25) och etikettfärg utifrån dess plats i
+  // katalogen – samma ordning som på produktsidan och i katalogen.
+  const position = products.nodes.findIndex((p) => p.handle === product.handle);
+
   return {
     product,
+    number: position === -1 ? null : String(position + 1).padStart(2, '0'),
+    position: Math.max(position, 0),
   };
 }
 
@@ -85,7 +95,7 @@ function loadDeferredData({context, params}) {
 
 export default function Product() {
   /** @type {LoaderReturnData} */
-  const {product} = useLoaderData();
+  const {product, number, position} = useLoaderData();
 
   // Optimistically selects a variant with given available variant information
   const selectedVariant = useOptimisticVariant(
@@ -104,32 +114,55 @@ export default function Product() {
   });
 
   const {title, descriptionHtml} = product;
+  const image = selectedVariant?.image;
 
   return (
-    <div className="product">
-      <ProductImage image={selectedVariant?.image} />
-      <div className="product-main">
-        <h1>{title}</h1>
-        <ProductPrice
-          price={selectedVariant?.price}
-          compareAtPrice={selectedVariant?.compareAtPrice}
-        />
-        <br />
-        <ProductForm
-          productOptions={productOptions}
-          selectedVariant={selectedVariant}
-        />
-        <br />
-        <br />
-        <p>
-          <strong>Description</strong>
-        </p>
-        <br />
-        <div
-          className="product-description"
-          dangerouslySetInnerHTML={{__html: descriptionHtml}}
-        />
-        <br />
+    <div className="catalog">
+      <div className={styles.product}>
+        {/* Bilden i en ram med ljusets etikettfärg, som på produktkorten */}
+        <div className={styles.media} style={{'--label': labelColor(position)}}>
+          <div className={styles.imageWrap}>
+            {image ? (
+              <Image
+                alt={image.altText || title}
+                aspectRatio="1/1"
+                data={image}
+                key={image.id}
+                sizes="(min-width: 45em) 50vw, 100vw"
+                loading="eager"
+              />
+            ) : null}
+          </div>
+        </div>
+
+        <div className={styles.info}>
+          <PageTitle
+            compact
+            breadcrumb={[
+              {label: 'Products', to: '/collections/all'},
+              ...(number ? [{label: `No.${number}`}] : []),
+            ]}
+          >
+            {title}
+          </PageTitle>
+          <div className={styles.price}>
+            <ProductPrice
+              price={selectedVariant?.price}
+              compareAtPrice={selectedVariant?.compareAtPrice}
+            />
+          </div>
+          {descriptionHtml ? (
+            <div
+              className={styles.description}
+              dangerouslySetInnerHTML={{__html: descriptionHtml}}
+            />
+          ) : null}
+          <ScentNotes product={product} />
+          <ProductForm
+            productOptions={productOptions}
+            selectedVariant={selectedVariant}
+          />
+        </div>
       </div>
       <Analytics.ProductView
         data={{
@@ -193,6 +226,16 @@ const PRODUCT_FRAGMENT = `#graphql
     title
     vendor
     handle
+    tags
+    top: metafield(namespace: "custom", key: "top_note") {
+      value
+    }
+    heart: metafield(namespace: "custom", key: "heart_note") {
+      value
+    }
+    base: metafield(namespace: "custom", key: "base_note") {
+      value
+    }
     descriptionHtml
     description
     encodedVariantExistence
@@ -240,6 +283,18 @@ const PRODUCT_QUERY = `#graphql
     }
   }
   ${PRODUCT_FRAGMENT}
+`;
+
+// Alla ljus i katalogens ordning (samma som /collections/all), för numret "No. 11"
+const PRODUCT_NUMBERS_QUERY = `#graphql
+  query ProductNumbers($country: CountryCode, $language: LanguageCode)
+    @inContext(country: $country, language: $language) {
+    products(first: 100, sortKey: ID) {
+      nodes {
+        handle
+      }
+    }
+  }
 `;
 
 /** @typedef {import('./+types/products.$handle').Route} Route */

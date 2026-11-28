@@ -2,6 +2,7 @@ import {useLoaderData} from 'react-router';
 import {getPaginationVariables} from '@shopify/hydrogen';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {ProductItem} from '~/components/ProductItem';
+import {PageTitle} from '~/components/PageTitle';
 
 /**
  * @type {Route.MetaFunction}
@@ -59,7 +60,9 @@ export default function Collection() {
 
   return (
     <div className="collection catalog">
-      <h1 className="catalog-title">All the oddly specific ones</h1>
+      <PageTitle subtitle="25 candles for 25 very particular situations">
+        All the oddly specific ones
+      </PageTitle>
       <PaginatedResourceSection
         connection={products}
         resourcesClassName="products-grid"
