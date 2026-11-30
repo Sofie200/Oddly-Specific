@@ -128,6 +128,10 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
     handle
     title
     tags
+    selectedOrFirstAvailableVariant {
+      id
+      sku
+    }
     featuredImage {
       id
       altText

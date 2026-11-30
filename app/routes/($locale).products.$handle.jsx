@@ -13,7 +13,7 @@ import {ProductForm} from '~/components/ProductForm';
 import {PageTitle} from '~/components/PageTitle';
 import {ScentNotes} from '~/components/ScentNotes';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
-import {labelColor} from '~/lib/labelColors';
+import {productLabelColor, productNumber} from '~/lib/labelColors';
 import styles from '~/styles/Product.module.css';
 
 /**
@@ -55,11 +55,10 @@ async function loadCriticalData({context, params, request}) {
     throw new Error('Expected product handle to be defined');
   }
 
-  const [{product}, {products}] = await Promise.all([
+  const [{product}] = await Promise.all([
     storefront.query(PRODUCT_QUERY, {
       variables: {handle, selectedOptions: getSelectedProductOptions(request)},
     }),
-    storefront.query(PRODUCT_NUMBERS_QUERY),
   ]);
 
   if (!product?.id) {
@@ -69,14 +68,8 @@ async function loadCriticalData({context, params, request}) {
   // The API handle might be localized, so redirect to the localized handle
   redirectIfHandleIsLocalized(request, {handle, data: product});
 
-  // Ljusets nummer (No. 01–25) och etikettfärg utifrån dess plats i
-  // katalogen – samma ordning som på produktsidan och i katalogen.
-  const position = products.nodes.findIndex((p) => p.handle === product.handle);
-
   return {
     product,
-    number: position === -1 ? null : String(position + 1).padStart(2, '0'),
-    position: Math.max(position, 0),
   };
 }
 
@@ -95,7 +88,7 @@ function loadDeferredData({context, params}) {
 
 export default function Product() {
   /** @type {LoaderReturnData} */
-  const {product, number, position} = useLoaderData();
+  const {product} = useLoaderData();
 
   // Optimistically selects a variant with given available variant information
   const selectedVariant = useOptimisticVariant(
@@ -115,12 +108,18 @@ export default function Product() {
 
   const {title, descriptionHtml} = product;
   const image = selectedVariant?.image;
+  // Ljusets nummer från SKU:n (OSC-11 → "11"), samma som på etiketten
+  const rawNumber = productNumber(product);
+  const number = rawNumber ? String(rawNumber).padStart(2, '0') : null;
 
   return (
     <div className="catalog">
       <div className={styles.product}>
         {/* Bilden i en ram med ljusets etikettfärg, som på produktkorten */}
-        <div className={styles.media} style={{'--label': labelColor(position)}}>
+        <div
+          className={styles.media}
+          style={{'--label': productLabelColor(product)}}
+        >
           <div className={styles.imageWrap}>
             {image ? (
               <Image
@@ -283,18 +282,6 @@ const PRODUCT_QUERY = `#graphql
     }
   }
   ${PRODUCT_FRAGMENT}
-`;
-
-// Alla ljus i katalogens ordning (samma som /collections/all), för numret "No. 11"
-const PRODUCT_NUMBERS_QUERY = `#graphql
-  query ProductNumbers($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    products(first: 100, sortKey: ID) {
-      nodes {
-        handle
-      }
-    }
-  }
 `;
 
 /** @typedef {import('./+types/products.$handle').Route} Route */

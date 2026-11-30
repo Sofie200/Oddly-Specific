@@ -1,13 +1,13 @@
 import {Link} from 'react-router';
 import {Image, Money} from '@shopify/hydrogen';
 import {useVariantUrl} from '~/lib/variants';
-import {labelColor} from '~/lib/labelColors';
+import {productLabelColor} from '~/lib/labelColors';
 import {getForLine} from '~/lib/forLine';
 import styles from './ProductItem.module.css';
 
 /**
- * Produktkort i "etikettväggen". Kortets ram får etikettfärgen
- * utifrån produktens plats i listan (index).
+ * Produktkort. Kortets ram får ljusets etikettfärg utifrån numret i
+ * SKU:n (OSC-11 → färg nr 11), så den matchar etiketten var kortet än visas.
  * "For: ..." visas om produkten har en tagg som börjar med "for:".
  * @param {{
  *   product:
@@ -28,7 +28,7 @@ export function ProductItem({product, loading, index = 0}) {
       key={product.id}
       prefetch="intent"
       to={variantUrl}
-      style={{'--label': labelColor(index)}}
+      style={{'--label': productLabelColor(product, index)}}
     >
       <div className={styles.frame}>
         <div className={styles.imageWrap}>
