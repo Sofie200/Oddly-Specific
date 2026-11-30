@@ -1,6 +1,7 @@
 import {Link} from 'react-router';
 import {Image, Money, Pagination} from '@shopify/hydrogen';
 import {urlWithTrackingParams} from '~/lib/search';
+import {ProductItem} from '~/components/ProductItem';
 
 /**
  * @param {Omit<SearchResultsProps, 'error' | 'type'>}
@@ -28,7 +29,7 @@ function SearchResultsArticles({term, articles}) {
 
   return (
     <div className="search-result">
-      <h2>Articles</h2>
+      <h2 className="search-result-heading">Articles</h2>
       <div>
         {articles?.nodes?.map((article) => {
           const articleUrl = urlWithTrackingParams({
@@ -46,7 +47,6 @@ function SearchResultsArticles({term, articles}) {
           );
         })}
       </div>
-      <br />
     </div>
   );
 }
@@ -61,7 +61,7 @@ function SearchResultsPages({term, pages}) {
 
   return (
     <div className="search-result">
-      <h2>Pages</h2>
+      <h2 className="search-result-heading">Pages</h2>
       <div>
         {pages?.nodes?.map((page) => {
           const pageUrl = urlWithTrackingParams({
@@ -79,7 +79,6 @@ function SearchResultsPages({term, pages}) {
           );
         })}
       </div>
-      <br />
     </div>
   );
 }
@@ -87,68 +86,50 @@ function SearchResultsPages({term, pages}) {
 /**
  * @param {PartialSearchResult<'products'>}
  */
-function SearchResultsProducts({term, products}) {
+function SearchResultsProducts({products}) {
   if (!products?.nodes.length) {
     return null;
   }
 
   return (
     <div className="search-result">
-      <h2>Products</h2>
+      <h2 className="search-result-heading">Candles</h2>
       <Pagination connection={products}>
-        {({nodes, isLoading, NextLink, PreviousLink}) => {
-          const ItemsMarkup = nodes.map((product) => {
-            const productUrl = urlWithTrackingParams({
-              baseUrl: `/products/${product.handle}`,
-              trackingParams: product.trackingParameters,
-              term,
-            });
-
-            const price = product?.selectedOrFirstAvailableVariant?.price;
-            const image = product?.selectedOrFirstAvailableVariant?.image;
-
-            return (
-              <div className="search-results-item" key={product.id}>
-                <Link prefetch="intent" to={productUrl}>
-                  {image && (
-                    <Image data={image} alt={product.title} width={50} />
-                  )}
-                  <div>
-                    <p>{product.title}</p>
-                    <small>{price && <Money data={price} />}</small>
-                  </div>
-                </Link>
-              </div>
-            );
-          });
-
-          return (
-            <div>
-              <div>
-                <PreviousLink>
-                  {isLoading ? 'Loading...' : <span>↑ Load previous</span>}
-                </PreviousLink>
-              </div>
-              <div>
-                {ItemsMarkup}
-                <br />
-              </div>
-              <div>
-                <NextLink>
-                  {isLoading ? 'Loading...' : <span>Load more ↓</span>}
-                </NextLink>
-              </div>
+        {({nodes, isLoading, NextLink, PreviousLink}) => (
+          <div>
+            <div className="search-pagination">
+              <PreviousLink className="pill pill--outline">
+                {isLoading ? 'Loading…' : '↑ Load previous'}
+              </PreviousLink>
             </div>
-          );
-        }}
+            {/* Samma produktkort som i katalogen, med etikettfärgade ramar */}
+            <div className="products-grid">
+              {nodes.map((product, index) => (
+                <ProductItem key={product.id} product={product} index={index} />
+              ))}
+            </div>
+            <div className="search-pagination">
+              <NextLink className="pill pill--outline">
+                {isLoading ? 'Loading…' : 'Load more ↓'}
+              </NextLink>
+            </div>
+          </div>
+        )}
       </Pagination>
-      <br />
     </div>
   );
 }
 
 function SearchResultsEmpty() {
-  return <p>No results, try a different search.</p>;
+  return (
+    <div className="search-empty">
+      <p className="search-empty-title">Nothing smells like that. Yet.</p>
+      <p>Try another word, or browse all the oddly specific ones.</p>
+      <Link className="pill" to="/collections/all" prefetch="intent">
+        See all candles <span aria-hidden="true">&rarr;</span>
+      </Link>
+    </div>
+  );
 }
 
 /** @typedef {RegularSearchReturn['result']['items']} SearchItems */

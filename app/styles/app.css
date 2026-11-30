@@ -1,8 +1,6 @@
 
 :root {
     --aside-width: 400px;
-    --cart-aside-summary-height-with-discount: 300px;
-    --cart-aside-summary-height: 250px;
     --grid-item-width: 355px;
     --header-height: 102px;
     /* Oddly Specific – etikettpaletten */
@@ -224,40 +222,59 @@ button.reset.nav-link:hover {
     }
 }
 
+/* Panelen som glider in från höger (varukorg, sök, mobilmeny) */
 aside {
-    background: var(--color-light);
-    box-shadow: 0 0 50px rgba(59, 58, 50, 0.3);
+    /* Panelen är en kolumn: sidhuvudet står still, resten scrollar som en helhet */
+    display: flex;
+    flex-direction: column;
+    background: var(--color-bg);
+    box-shadow: -20px 0 60px -20px rgba(59, 58, 50, 0.35);
     height: 100vh;
     width: min(var(--aside-width), 100vw);
     position: fixed;
     right: calc(-1 * var(--aside-width));
     top: 0;
-    transition: transform 200ms ease-in-out;
+    transition: transform 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Panelens sidhuvud i samma ljusa ockra som sajtens sidhuvud */
 aside header {
+    flex-shrink: 0;
     align-items: center;
-    border-bottom: 1px solid var(--color-dark);
+    background: var(--color-ochre-light);
     display: flex;
     height: var(--header-height);
     justify-content: space-between;
-    padding: 0 20px;
+    padding: 0 1.5rem;
+    box-sizing: border-box;
 }
 
 aside header h3 {
     margin: 0;
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.75rem;
 }
 
+/* Stängknappen: ett tunt kryss som vrider sig vid hover */
 aside header .close {
-    font-weight: bold;
-    opacity: 0.8;
-    text-decoration: none;
-    transition: all 200ms;
-    width: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -0.6rem;
+    border-radius: 999px;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: background 0.25s ease, transform 0.35s ease;
 }
 
-aside header .close:hover {
-    opacity: 1;
+aside header .close:hover,
+aside header .close:focus-visible {
+    background: rgba(59, 58, 50, 0.08);
+    transform: rotate(90deg);
 }
 
 aside header h2 {
@@ -266,7 +283,12 @@ aside header h2 {
 }
 
 aside main {
-    margin: 1rem;
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 1.5rem;
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 aside p {
@@ -293,8 +315,10 @@ aside li {
     border-width: 0;
 }
 
+/* Bakgrunden bakom panelen: tonad ink och lite oskärpa */
 .overlay {
-    background: rgba(59, 58, 50, 0.2);
+    background: rgba(59, 58, 50, 0.35);
+    backdrop-filter: blur(2px);
     bottom: 0;
     left: 0;
     opacity: 0;
@@ -302,7 +326,6 @@ aside li {
     position: fixed;
     right: 0;
     top: 0;
-    transition: opacity 400ms ease-in-out;
     transition: opacity 400ms;
     visibility: hidden;
     z-index: 10;
@@ -339,6 +362,14 @@ aside li {
 /* reveal aside */
 .overlay.expanded aside {
     transform: translateX(calc(var(--aside-width) * -1));
+}
+
+/* Mobilmenyn i panelen: större länkar i Fraunces */
+.header-menu-mobile .nav-link {
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.6rem;
+    letter-spacing: 0;
 }
 
 button.reset {
@@ -414,46 +445,146 @@ button.reset:hover:not(:has(> *)) {
 * components/Cart
 * --------------------------------------------------
 */
+/* Varukorgen har ingen egen scroll längre – hela panelen scrollar */
 .cart-main {
-    height: 100%;
-    max-height: calc(100vh - var(--cart-aside-summary-height));
-    overflow-y: auto;
     width: auto;
+    padding: 0;
 }
 
-.cart-main.with-discount {
-    max-height: calc(100vh - var(--cart-aside-summary-height-with-discount));
+/* Den globala section-luften ska inte gälla inne i varukorgen */
+.cart-main section {
+    padding: 0;
 }
 
+/* En rad i varukorgen */
 .cart-line {
-    padding: 0.75rem 0;
+    padding: 1rem 0;
+    margin: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-stone) 60%, transparent);
 }
 
 .cart-line-inner {
     display: flex;
+    gap: 1rem;
 }
 
-.cart-line img {
-    height: 100%;
+/* Bilden i en liten ram med ljusets etikettfärg */
+.cart-line-image {
+    flex-shrink: 0;
+    width: 88px;
+    height: 88px;
+    padding: 5px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: var(--label, var(--color-stone));
+}
+
+.cart-line-image img {
     display: block;
-    margin-right: 0.75rem;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
 }
 
-.cart-summary-page {
-    position: relative;
+.cart-line-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
 }
 
-.cart-summary-aside {
-    background: var(--color-bg);
-    border-top: 1px solid var(--color-dark);
-    bottom: 0;
-    padding-top: 0.75rem;
-    position: absolute;
-    width: calc(var(--aside-width) - 40px);
+.cart-line-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+
+.cart-line-title {
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.15rem;
+    line-height: 1.2;
+    color: var(--color-ink);
+}
+
+.cart-line-title:hover {
+    color: var(--color-accent);
+    text-decoration: none;
+}
+
+.cart-line-top .product-price {
+    flex-shrink: 0;
+    font-size: 0.9rem;
+}
+
+.cart-line-options {
+    margin: 0;
 }
 
 .cart-line-quantity {
     display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+/* − antal + som en rundad pill */
+.quantity-stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--color-ink);
+    border-radius: 999px;
+}
+
+.quantity-stepper form {
+    display: flex;
+}
+
+.quantity-stepper button {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.quantity-stepper button:hover:not(:disabled) {
+    background: var(--color-terracotta);
+}
+
+.quantity-stepper button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.quantity-value {
+    min-width: 1.5rem;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.cart-line-remove {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    cursor: pointer;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.cart-line-remove:hover:not(:disabled) {
+    color: var(--color-accent);
+    text-decoration-color: currentColor;
 }
 
 /* Child line components (warranties, gift wrapping, etc.) */
@@ -461,15 +592,116 @@ button.reset:hover:not(:has(> *)) {
     padding-left: 2rem;
 }
 
-.cart-discount {
-    align-items: center;
-    display: flex;
-    margin-top: 0.25rem;
+.cart-summary-page {
+    position: relative;
+}
+
+/* Summeringen längst ner i panelen */
+/* Ingen egen linje upptill – sista produktradens linje skiljer av */
+.cart-summary-aside {
+    margin-top: 0.5rem;
+    padding: 1rem 0 0.5rem;
+}
+
+.cart-summary-heading {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
 }
 
 .cart-subtotal {
+    align-items: baseline;
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 1.5rem;
+}
+
+.cart-subtotal dd {
+    margin: 0;
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.35rem;
+}
+
+.cart-discount {
     align-items: center;
     display: flex;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+/* Rabatt- och presentkortsfälten */
+.cart-summary-aside input,
+.cart-summary-page input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--color-stone);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.85rem;
+}
+
+.cart-summary-aside form > div,
+.cart-summary-page form > div {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.cart-summary-aside button,
+.cart-summary-page button {
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--color-ink);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.cart-summary-aside button:hover,
+.cart-summary-page button:hover {
+    background: var(--color-ink);
+    color: var(--color-cream);
+}
+
+.cart-checkout {
+    margin-top: 0.75rem;
+}
+
+.cart-checkout-button {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Tom varukorg */
+/* display: flex skulle annars slå ut attributet hidden, så den tomma
+   varukorgen syntes trots att det fanns produkter */
+.cart-empty[hidden] {
+    display: none;
+}
+
+.cart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.cart-empty-title {
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.6rem;
+    line-height: 1.2;
+}
+
+.cart-empty .pill {
+    margin-top: 0.75rem;
 }
 
 /*
@@ -477,19 +709,60 @@ button.reset:hover:not(:has(> *)) {
 * components/Search
 * --------------------------------------------------
 */
-.predictive-search {
-    height: calc(100vh - var(--header-height) - 40px);
-    overflow-y: auto;
+/* Sökfältet stannar kvar överst när resultaten scrollar */
+.predictive-search-form {
+    background: var(--color-bg);
+    position: sticky;
+    top: -1.5rem;
+    padding-top: 1.5rem;
+    margin-top: -1.5rem;
+    padding-bottom: 1.25rem;
+    z-index: 1;
 }
 
-.predictive-search-form {
-    background: var(--color-light);
-    position: sticky;
-    top: 0;
+/* Sökfältet: rundat fält + knapp */
+.search-field {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.search-field input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0.75rem 1.1rem;
+    border: 1px solid var(--color-ink);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.95rem;
+}
+
+/* Fokus ritas inuti fältet (tjockare terrakotta-ram), eftersom panelen
+   döljer allt som sticker ut på sidorna – en outline utanför klipptes av */
+.search-field input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.search-field .pill {
+    padding: 0.75rem 1.25rem;
 }
 
 .predictive-search-result {
     margin-bottom: 2rem;
+}
+
+/* Gruppnamn: Products, Moments … i liten spärrad Jost */
+.predictive-search-result h5 {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-accent);
 }
 
 .predictive-search-result-item {
@@ -499,15 +772,71 @@ button.reset:hover:not(:has(> *)) {
 .predictive-search-result-item a {
     align-items: center;
     display: flex;
+    gap: 0.9rem;
+    padding: 0.35rem;
+    border-radius: 12px;
+    color: var(--color-ink);
+    transition: background 0.2s ease;
+}
+
+.predictive-search-result-item a:hover {
+    background: var(--color-ochre-light);
+    text-decoration: none;
+}
+
+/* Låt texten krympa och radbrytas i stället för att trycka ut panelen */
+.predictive-search-result-item a > div {
+    min-width: 0;
 }
 
 .predictive-search-result-item a img {
-    margin-right: 0.75rem;
     height: 100%;
+    border-radius: 8px;
+}
+
+.predictive-search-result-item a p {
+    margin: 0;
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.05rem;
+}
+
+.predictive-search-empty {
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.2rem;
+}
+
+/* Söksidan (/search) */
+.search-page-form {
+    max-width: 560px;
+    margin-bottom: 3rem;
 }
 
 .search-result {
-    margin-bottom: 1.5rem;
+    margin-bottom: 3rem;
+}
+
+.search-result-heading {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+}
+
+.search-pagination {
+    display: flex;
+    justify-content: center;
+    margin: 1.5rem 0;
+}
+
+/* Ingen luft när det inte finns någon föregående/nästa sida */
+.search-pagination:empty {
+    display: none;
 }
 
 .search-results-item {
@@ -516,9 +845,33 @@ button.reset:hover:not(:has(> *)) {
 
 .search-results-item a {
     display: flex;
-    flex: row;
     align-items: center;
     gap: 1rem;
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.15rem;
+}
+
+.search-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.search-empty-title {
+    margin: 0;
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1.75rem;
+}
+
+.search-empty .pill {
+    margin-top: 0.75rem;
+}
+
+.search-error {
+    color: var(--color-accent);
 }
 
 /*

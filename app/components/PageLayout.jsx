@@ -66,22 +66,26 @@ function SearchAside() {
   return (
     <Aside type="search" heading="Search">
       <div className="predictive-search">
-        <br />
         <SearchFormPredictive>
           {({fetchResults, goToSearch, inputRef}) => (
-            <>
+            <div className="search-field">
+              <label htmlFor="predictive-search-input" className="sr-only">
+                Search candles
+              </label>
               <input
+                id="predictive-search-input"
                 name="q"
                 onChange={fetchResults}
                 onFocus={fetchResults}
-                placeholder="Search"
+                placeholder="Try “rain” or “coffee”…"
                 ref={inputRef}
                 type="search"
                 list={queriesDatalistId}
               />
-              &nbsp;
-              <button onClick={goToSearch}>Search</button>
-            </>
+              <button className="pill" onClick={goToSearch}>
+                Search
+              </button>
+            </div>
           )}
         </SearchFormPredictive>
 

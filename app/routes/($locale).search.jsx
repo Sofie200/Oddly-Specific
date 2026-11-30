@@ -2,13 +2,14 @@ import {useLoaderData} from 'react-router';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {SearchForm} from '~/components/SearchForm';
 import {SearchResults} from '~/components/SearchResults';
+import {PageTitle} from '~/components/PageTitle';
 import {getEmptyPredictiveSearchResult} from '~/lib/search';
 
 /**
  * @type {Route.MetaFunction}
  */
 export const meta = () => {
-  return [{title: `Hydrogen | Search`}];
+  return [{title: `Search | Oddly Specific`}];
 };
 
 /**
@@ -38,25 +39,40 @@ export default function SearchPage() {
   if (type === 'predictive') return null;
 
   return (
-    <div className="search">
-      <h1>Search</h1>
-      <SearchForm>
+    <div className="search catalog">
+      <PageTitle
+        subtitle={
+          term
+            ? `${result?.total ?? 0} ${
+                result?.total === 1 ? 'result' : 'results'
+              } for “${term}”`
+            : 'Find the candle for your very particular moment'
+        }
+      >
+        Search
+      </PageTitle>
+      <SearchForm className="search-page-form">
         {({inputRef}) => (
-          <>
+          <div className="search-field">
+            <label htmlFor="search-page-input" className="sr-only">
+              Search candles
+            </label>
             <input
+              id="search-page-input"
               defaultValue={term}
               name="q"
-              placeholder="Search…"
+              placeholder="Try “rain” or “coffee”…"
               ref={inputRef}
               type="search"
             />
-            &nbsp;
-            <button type="submit">Search</button>
-          </>
+            <button type="submit" className="pill">
+              Search
+            </button>
+          </div>
         )}
       </SearchForm>
-      {error && <p style={{color: 'red'}}>{error}</p>}
-      {!term || !result?.total ? (
+      {error && <p className="search-error">{error}</p>}
+      {!term ? null : !result?.total ? (
         <SearchResults.Empty />
       ) : (
         <SearchResults result={result} term={term}>
@@ -87,12 +103,27 @@ const SEARCH_PRODUCT_FRAGMENT = `#graphql
     title
     trackingParameters
     vendor
+    tags
+    featuredImage {
+      id
+      url
+      altText
+      width
+      height
+    }
+    priceRange {
+      minVariantPrice {
+        amount
+        currencyCode
+      }
+    }
     selectedOrFirstAvailableVariant(
       selectedOptions: []
       ignoreUnknownOptions: true
       caseInsensitiveMatch: true
     ) {
       id
+      sku
       image {
         url
         altText
@@ -304,6 +335,7 @@ const PREDICTIVE_SEARCH_PRODUCT_FRAGMENT = `#graphql
       caseInsensitiveMatch: true
     ) {
       id
+      sku
       image {
         url
         altText

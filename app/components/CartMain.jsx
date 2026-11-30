@@ -90,15 +90,18 @@ export function CartMain({layout, cart: originalCart}) {
 function CartEmpty({hidden = false}) {
   const {close} = useAside();
   return (
-    <div hidden={hidden}>
-      <br />
+    <div hidden={hidden} className="cart-empty">
+      <p className="cart-empty-title">Nothing here yet. Oddly unspecific.</p>
       <p>
-        Looks like you haven&rsquo;t added anything yet, let&rsquo;s get you
-        started!
+        Every candle is made for a very particular moment. Go find yours.
       </p>
-      <br />
-      <Link to="/collections" onClick={close} prefetch="viewport">
-        Continue shopping →
+      <Link
+        className="pill"
+        to="/collections/all"
+        onClick={close}
+        prefetch="viewport"
+      >
+        Find your candle <span aria-hidden="true">&rarr;</span>
       </Link>
     </div>
   );

@@ -99,7 +99,7 @@ function SearchResultsPredictiveCollections({term, collections, closeSearch}) {
 
   return (
     <div className="predictive-search-result" key="collections">
-      <h5>Collections</h5>
+      <h5>Moments</h5>
       <ul>
         {collections.map((collection) => {
           const collectionUrl = urlWithTrackingParams({
@@ -236,8 +236,8 @@ function SearchResultsPredictiveEmpty({term}) {
   }
 
   return (
-    <p>
-      No results found for <q>{term.current}</q>
+    <p className="predictive-search-empty">
+      Nothing smells like <q>{term.current}</q>, yet.
     </p>
   );
 }

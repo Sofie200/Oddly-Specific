@@ -16,7 +16,9 @@ export function CartSummary({cart, layout}) {
 
   return (
     <div aria-labelledby={summaryId} className={className}>
-      <h4 id={summaryId}>Totals</h4>
+      <h4 id={summaryId} className="cart-summary-heading">
+        Totals
+      </h4>
       <dl role="group" className="cart-subtotal">
         <dt>Subtotal</dt>
         <dd>
@@ -49,11 +51,10 @@ function CartCheckoutActions({checkoutUrl}) {
   if (!checkoutUrl) return null;
 
   return (
-    <div>
-      <a href={checkoutUrl} target="_self">
-        <p>Continue to Checkout &rarr;</p>
+    <div className="cart-checkout">
+      <a className="pill cart-checkout-button" href={checkoutUrl} target="_self">
+        Continue to checkout <span aria-hidden="true">&rarr;</span>
       </a>
-      <br />
     </div>
   );
 }
@@ -88,7 +89,6 @@ function CartDiscounts({
               aria-labelledby={discountsHeadingId}
             >
               <code>{codes?.join(', ')}</code>
-              &nbsp;
               <button type="submit" aria-label="Remove discount">
                 Remove
               </button>
@@ -109,7 +109,6 @@ function CartDiscounts({
             name="discountCode"
             placeholder="Discount code"
           />
-          &nbsp;
           <button type="submit" aria-label="Apply discount code">
             Apply
           </button>
@@ -213,7 +212,6 @@ function CartGiftCard({giftCardCodes, giftCardHeadingId, giftCardInputId}) {
                 }}
               >
                 <code>***{giftCard.lastCharacters}</code>
-                &nbsp;
                 <Money data={giftCard.amountUsed} />
               </RemoveGiftCardForm>
             </dd>
@@ -233,7 +231,6 @@ function CartGiftCard({giftCardCodes, giftCardHeadingId, giftCardInputId}) {
             placeholder="Gift card code"
             ref={giftCardCodeInput}
           />
-          &nbsp;
           <button
             type="submit"
             disabled={giftCardAddFetcher.state !== 'idle'}
@@ -290,7 +287,6 @@ function RemoveGiftCardForm({
       }}
     >
       {children}
-      &nbsp;
       <button
         type="submit"
         aria-label={`Remove gift card ending in ${lastCharacters}`}
