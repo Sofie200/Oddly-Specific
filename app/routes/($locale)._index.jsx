@@ -10,6 +10,7 @@ import {MomentCard, MomentGrid} from '~/components/MomentCard';
 import {ODDEST_COLLECTION_HANDLE, isMoment} from '~/lib/moments';
 import {getForLine} from '~/lib/forLine';
 import styles from '~/styles/Home.module.css';
+import heroImage from '~/assets/hero.jpg';
 
 /**
  * Taggen som väljer veckans ljus. Sätt den på ett ljus i Shopify-admin.
@@ -148,25 +149,36 @@ export default function Homepage() {
 function Hero() {
   return (
     <section className={styles.hero}>
-      <div className={styles.heroText}>
-        <p className={styles.kicker}>Scented candles · Est. 2026</p>
-        <h1 className={styles.heroTitle}>
-          Candles for moments nobody else makes candles{' '}
-          <span className={styles.nowrap}>
-            for 
-            <Flame className={styles.heroFlame} />
-          </span>
-        </h1>
-        <div className={styles.heroButtons}>
-          <Link className="pill" to="/collections/all">
-            Find your oddly specific candle
-          </Link>
-          <a className="pill pill--outline" href="#moments">
-            Shop by moment
-          </a>
+      <div className={styles.heroMedia}>
+        <img
+          className={styles.heroImage}
+          src={heroImage}
+          alt="Four Oddly Specific candles on a stack of books, with lilac and wild strawberries"
+          width={1536}
+          height={1024}
+          fetchPriority="high"
+        />
+      </div>
+      <div className={styles.heroInner}>
+        <div className={styles.heroText}>
+          <p className={styles.kicker}>Scented candles · Est. 2026</p>
+          <h1 className={styles.heroTitle}>
+            Candles for moments nobody else makes candles{' '}
+            <span className={styles.nowrap}>
+              for
+              <Flame className={styles.heroFlame} />
+            </span>
+          </h1>
+          <div className={styles.heroButtons}>
+            <Link className="pill" to="/collections/all">
+              Find your oddly specific candle
+            </Link>
+            <a className="pill pill--outline" href="#moments">
+              Shop by moment
+            </a>
+          </div>
         </div>
       </div>
-
     </section>
   );
 }

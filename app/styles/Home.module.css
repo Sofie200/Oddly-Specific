@@ -6,12 +6,28 @@
 
 /* ---------- Hero ---------- */
 
-/* Heron går kant i kant, utanför main:s maxbredd på 1200px */
+/* Heron går kant i kant, utanför main:s maxbredd på 1200px.
+   Mobil/surfplatta: texten överst och bilden under.
+   Dator (64em+): bilden fyller heron och texten står på den tomma väggen
+   till vänster. Bakgrundsfärgen är samma som väggen i bilden. */
 .hero {
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
+    --hero-wall: #E3C9B6;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* Kant i kant: negativ marginal ut till fönsterkanten och lika stor
+       padding tillbaka in. Innehållet hamnar då exakt i linje med <main>,
+       även när webbläsaren har en synlig scrollbar (100vw räknar med den). */
+    margin-inline: calc(50% - 50vw);
+    padding: 0 calc(50vw - 50%);
+    /* Mobil: ockra textplatta under bilden. Från 45em: väggens färg */
     background: var(--color-ochre);
     color: var(--color-ink);
+
+    @media (min-width: 45em) {
+        background: var(--hero-wall);
+    }
+
     overflow: hidden;
     /* Luft mellan heron och "Shop by moment" */
     margin-bottom: 1.5rem;
@@ -19,17 +35,81 @@
     @media (min-width: 45em) {
         margin-bottom: 2.5rem;
     }
+
+    @media (min-width: 64em) {
+        min-height: clamp(560px, 46vw, 760px);
+        justify-content: center;
+    }
+}
+
+/* Mobil/surfplatta: bilden överst, beskuren så att den tomma väggen till
+   vänster och upptill skärs bort och ljusen hamnar i fokus.
+   Dator: bilden fyller hela heron bakom texten. */
+.heroMedia {
+    position: relative;
+    /* Bilden går kant i kant även om heron har padding */
+    margin-inline: calc(50% - 50vw);
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+
+    @media (min-width: 45em) {
+        aspect-ratio: 16 / 9;
+    }
+
+    @media (min-width: 64em) {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        aspect-ratio: auto;
+    }
+}
+
+.heroImage {
+    position: absolute;
+    right: 0;
+    /* Negativt värde skär bort en bit av bordet nedtill */
+    bottom: -12%;
+    display: block;
+    /* ~55 % av bildens bredd syns: ljusen, syrenerna och bordet */
+    width: 182%;
+    max-width: none;
+    height: auto;
+    border-radius: 0;
+
+    @media (min-width: 45em) {
+        bottom: 0;
+        width: 130%;
+    }
+
+    @media (min-width: 64em) {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        /* Förankra nedtill så att bordet och bokhögen syns */
+        object-position: right 72%;
+    }
+}
+
+/* Heron har redan samma bredd och position som <main>. Mobil: ingen extra
+   sidomarginal. Från 45em: lite extra luft på sidorna. */
+.heroInner {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 2.5rem 0 2rem;
+
+    @media (min-width: 45em) {
+        padding: 4rem 1.5rem 3rem;
+    }
+
+    @media (min-width: 64em) {
+        padding: 4rem 1.5rem;
+    }
 }
 
 .heroText {
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 3.5rem 1rem;
-    text-align: center;
-
-    @media (min-width: 45em) {
-        padding: 5rem 1.5rem;
-    }
+    max-width: 34rem;
 }
 
 .kicker {
@@ -44,8 +124,8 @@
     font-family: var(--font-headings);
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(2.6rem, 6.5vw, 5rem);
-    line-height: 1.03;
+    font-size: clamp(2.3rem, 4.4vw, 3.75rem);
+    line-height: 1.12;
     letter-spacing: -0.02em;
     margin: 1.1rem 0 0;
 }
@@ -65,10 +145,27 @@
 
 .heroButtons {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.9rem;
-    margin-top: 2.5rem;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+
+    @media (min-width: 30em) {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.9rem;
+        margin-top: 2.25rem;
+    }
+}
+
+/* .pill har content-box globalt, så min-height + padding blev ~74px hög
+   knapp. border-box ger en normal höjd. På mobil fyller knapparna bredden. */
+.heroButtons :global(.pill) {
+    box-sizing: border-box;
+    width: 100%;
+
+    @media (min-width: 30em) {
+        width: auto;
+    }
 }
 
 /* ---------- Sektioner ---------- */
