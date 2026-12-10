@@ -28,7 +28,8 @@
 }
 
 .inner {
-    max-width: 1200px;
+    /* 1200px innehåll + 1rem luft på var sida – samma ytterkanter som main (reset.css) */
+    max-width: calc(1200px + 2rem);
     margin: 0 auto;
     padding: 1.75rem 1rem;
     box-sizing: border-box;
@@ -36,10 +37,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
-
-    @media (min-width: 45em) {
-        padding: 1.75rem 1.5rem;
-    }
 }
 
 .left,
@@ -71,19 +68,15 @@
     gap: 1.5rem;
 }
 
-/* Samma bredd och sidmarginaler som headerns .inner,
+/* Samma bredd och sidmarginaler som headerns .inner (och butikens main),
    så innehållet linjerar med logon */
 .main {
     flex: 1;
     width: 100%;
-    max-width: 1200px;
+    max-width: calc(1200px + 2rem);
     margin: 0 auto 3rem;
     padding: 0 1rem;
     box-sizing: border-box;
-
-    @media (min-width: 45em) {
-        padding: 0 1.5rem;
-    }
 }
 
 @media (max-width: 45em) {
