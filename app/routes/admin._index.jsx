@@ -1,10 +1,20 @@
 import {requireAdmin} from '~/lib/admin';
 import {PageTitle} from '~/components/PageTitle';
+import { useLoaderData } from 'react-router';
+import { getShopStatus } from '~/lib/shopifyAdmin.server';
 import styles from '~/styles/AdminDashboard.module.css';
 
-export async function loader({context}) {
+export async function loader({ context }) {
+  
   requireAdmin(context);
-  return {};
+  
+
+  try {
+    const shop = await getShopStatus(context.env);
+    return { status: `Ansluten till ${shop.name} - ${shop.productCount} produkter` };
+  } catch (error) {
+    return { status: `Fel: ${error.message}` };
+  }
 }
 
 /** Platshållare för funktionerna som kommer – byt till länkar när routerna finns */
@@ -24,6 +34,8 @@ const TOOLS = [
 ];
 
 export default function AdminHome() {
+  const { status } = useLoaderData();
+
   return (
     // .catalog ger samma luft upptill som butikens sidor (app.css)
     <div className="catalog">
@@ -33,6 +45,8 @@ export default function AdminHome() {
       >
         Dashboard
       </PageTitle>
+
+      <p>{status}</p>
 
       <div className={styles.grid}>
         {TOOLS.map((tool) => (
