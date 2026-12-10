@@ -8,6 +8,7 @@ import {
   Scripts,
   ScrollRestoration,
   useRouteLoaderData,
+  useLocation,
 } from 'react-router';
 import favicon from '~/assets/favicon.svg';
 import {FOOTER_QUERY, HEADER_QUERY} from '~/lib/fragments';
@@ -174,8 +175,13 @@ export function Layout({children}) {
 export default function App() {
   /** @type {RootLoader} */
   const data = useRouteLoaderData('root');
+  const {pathname} = useLocation();
 
-  if (!data) {
+  // Adminsidorna har en egen layout (routes/admin.jsx) –
+  // ingen butiksheader, footer, varukorg eller analytics där.
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+
+  if (!data || isAdmin) {
     return <Outlet />;
   }
 

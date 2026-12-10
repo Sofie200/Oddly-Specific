@@ -1,0 +1,36 @@
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.5rem;
+}
+
+/* Korten har en färgad rand upptill i etikettfärgen (--label) */
+.card {
+    padding: 1.5rem 1.5rem 1.75rem;
+    border: 1px solid var(--color-ink);
+    border-top: 6px solid var(--label, var(--color-stone));
+    border-radius: 8px;
+    background: var(--color-cream);
+}
+
+.title {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.6rem;
+}
+
+.text {
+    margin: 0 0 1.25rem;
+    line-height: 1.5;
+    opacity: 0.85;
+}
+
+.soon {
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+}

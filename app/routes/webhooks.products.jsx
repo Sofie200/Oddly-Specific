@@ -6,9 +6,6 @@ export async function action({ request }) {
 
     try {
 
-        console.log(request.header);
-        console.log(request.body);
-
         const payload = await request.json();
 
         console.log("Webhook mottagen i React Router:", payload);

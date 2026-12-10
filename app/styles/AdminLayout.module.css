@@ -1,0 +1,93 @@
+/*
+ * Adminlayouten – den ljusa ockran (samma som butikens sidhuvud) som
+ * bakgrund, så admin känns som en del av butiken men ändå tydligt
+ * separat. Text, länkar och knappar har samma färger som i butiken.
+ */
+.shell {
+    --color-bg: var(--color-ochre-light);
+
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+/* Samma bakgrund bakom sidan, så inget krämvitt skymtar vid överscroll */
+:global(body):has(.shell) {
+    background: var(--color-ochre-light);
+}
+
+.header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    /* Krämvitt sidhuvud mot den ljusa ockran – butikens färger fast omvända */
+    background: var(--color-cream);
+}
+
+.inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.75rem 1rem;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+
+    @media (min-width: 45em) {
+        padding: 1.75rem 1.5rem;
+    }
+}
+
+.left,
+.right {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+}
+
+/* Logo och etikett står närmare varandra än menylänkarna */
+.left {
+    gap: 1.25rem;
+}
+
+/* "ADMIN" i en olivfärgad etikett */
+.badge {
+    padding: 0.4rem 0.75rem 0.4rem calc(0.75rem + 0.3em);
+    border-radius: 999px;
+    background: var(--color-olive);
+    color: var(--color-ink);
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+}
+
+.nav {
+    display: flex;
+    gap: 1.5rem;
+}
+
+/* Samma bredd och sidmarginaler som headerns .inner,
+   så innehållet linjerar med logon */
+.main {
+    flex: 1;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto 3rem;
+    padding: 0 1rem;
+    box-sizing: border-box;
+
+    @media (min-width: 45em) {
+        padding: 0 1.5rem;
+    }
+}
+
+@media (max-width: 45em) {
+    .nav {
+        display: none;
+    }
+}

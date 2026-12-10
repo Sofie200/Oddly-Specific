@@ -1,0 +1,135 @@
+/* Inloggningssidan för admin – samma uttryck som resten av sajten */
+.wrap {
+    max-width: 26rem;
+    margin: 4rem auto 5rem;
+}
+
+/* Etikettramen i ockra runt formuläret – samma mått som ramen runt produktbilderna */
+.frame {
+    padding: 10px;
+    border-radius: 16px;
+    background: var(--color-ochre);
+}
+
+/* Kortet: krämvitt inuti ramen */
+.card {
+    padding: 2.25rem 2rem 2.5rem;
+    border-radius: 10px;
+    background: var(--color-cream);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+/* Toppen av kortet: lågan och rubriken, centrerade som på en etikett */
+.intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 2.75rem;
+}
+
+.flame {
+    width: 16px;
+    height: 24px;
+}
+
+/* "— BEHIND THE COUNTER —" med en tunn linje på varje sida, som "Candle Co." i logon */
+.heading {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    margin: 0;
+    font-family: var(--font-body);
+    font-style: normal;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.heading::before,
+.heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.5;
+}
+
+/* letter-spacing lägger luft efter sista bokstaven – kompensera så texten hamnar mitt emellan linjerna */
+.heading::after {
+    margin-left: -0.35em;
+}
+
+/* Fältets etikett: vanlig brödtext */
+.label {
+    font-size: 1rem;
+}
+
+/* Som sökfältet: rundat, tunn ram, terrakotta vid fokus */
+.input {
+    width: 100%;
+    margin: 0;
+    padding: 0.85rem 1.2rem;
+    border: 1px solid var(--color-ink);
+    border-radius: 999px;
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    color: var(--color-ink);
+    box-sizing: border-box;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+/* Fel lösenord: fältet får terrakottaram */
+.input[aria-invalid='true'] {
+    border-color: var(--color-accent);
+}
+
+.button {
+    width: 100%;
+}
+
+/* Felmeddelandet – kursiv Fraunces i mörk terrakotta */
+.error {
+    margin: -0.5rem 0 0;
+    font-family: var(--font-headings);
+    font-style: italic;
+    font-size: 1rem;
+    color: var(--color-accent);
+}
+/* Smala mobiler: mindre luft så rubriken får plats på en rad */
+@media (max-width: 30em) {
+    .card {
+        padding: 2rem 1.25rem 2.25rem;
+    }
+
+    .heading {
+        gap: 0.6rem;
+        font-size: 0.65rem;
+        letter-spacing: 0.25em;
+    }
+
+    .heading::after {
+        margin-left: -0.25em;
+    }
+}
