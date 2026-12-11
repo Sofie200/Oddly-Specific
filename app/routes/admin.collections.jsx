@@ -1,4 +1,4 @@
-import { Form, useActionData, useLoaderData } from 'react-router';
+import { Form, useActionData, useLoaderData, useNavigation } from 'react-router';
 import { requireAdmin } from '~/lib/admin';
 import {
     getCollectionsOverview,
@@ -45,6 +45,8 @@ export async function action({ request, context }) {
 
 export default function AdminCollections() {
     const { collections, uncategorized, error } = useLoaderData();
+    const result = useActionData();
+    const busy = useNavigation().state !== 'idle';
 
     return (
         <div className="catalog">
@@ -53,6 +55,7 @@ export default function AdminCollections() {
             </PageTitle>
 
             {error && <p role="alert">Fel: {error}</p>}
+            {result && <p role="status">{result.message}</p>}
 
             {collections.map((collection) => (
                 <section key={collection.id}>
@@ -66,11 +69,25 @@ export default function AdminCollections() {
                     ) : collection.products.length === 0 ? (
                         <p>Inga produkter.</p>
                     ) : (
-                        <ul>
-                            {collection.products.map((product) => (
-                                <li key={product.id}>{product.title}</li>
-                            ))}
-                        </ul>
+                        <Form method="post">
+                            <input type="hidden" name="intent" value="remove" />
+                            <input type="hidden" name="tag" value={collection.tag} />
+
+                            <ul>
+                                {collection.products.map((product) => (
+                                    <li key={product.id}>
+                                        <label>
+                                            <input type="checkbox" name="productIds" value={product.id} />{' '}
+                                            {product.title}
+                                        </label>
+                                    </li>
+                                ))}
+                            </ul>
+
+                            <button type="submit" className="pill" disabled={busy}>
+                                {busy ? 'Sparar…' : 'Ta bort markerade'}
+                            </button>
+                        </Form>
                     )}
                 </section>
             ))}
