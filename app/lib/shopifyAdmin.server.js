@@ -1,3 +1,5 @@
+import { hasTag } from '~/lib/tags';
+
 let cachedToken = null;
 let tokenExpiresAt = 0;
 
@@ -94,7 +96,7 @@ export async function getCollectionsOverview(env) {
             id: collection.id,
             title: collection.title,
             tag,
-            products: tag ? products.filter((p) => p.tags.includes(tag)) : []
+            products: tag ? products.filter((p) => hasTag(p, tag)) : []
         };
     });
 
@@ -103,7 +105,7 @@ export async function getCollectionsOverview(env) {
 
     // Produkter utan någon av de taggarna
     let uncategorized = products.filter(
-        (p) => !p.tags.some((t) => collectionTags.includes(t))
+        (p) => !collectionTags.some((tag) => hasTag(p, tag))
     );
 
     return { collections, products, uncategorized };

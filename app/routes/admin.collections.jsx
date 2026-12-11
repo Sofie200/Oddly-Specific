@@ -5,6 +5,7 @@ import {
     addTagToProducts,
     removeTagFromProducts,
 } from '~/lib/shopifyAdmin.server';
+import { hasTag } from '~/lib/tags';
 import { PageTitle } from '~/components/PageTitle';
 
 export async function loader({ context }) {
@@ -44,7 +45,7 @@ export async function action({ request, context }) {
 }
 
 export default function AdminCollections() {
-    const { collections, uncategorized, error } = useLoaderData();
+    const { collections, products, uncategorized, error } = useLoaderData();
     const result = useActionData();
     const busy = useNavigation().state !== 'idle';
 
@@ -89,10 +90,45 @@ export default function AdminCollections() {
                             </button>
                         </Form>
                     )}
+                    {collection.tag && (
+                        <AddProductsForm collection={collection} products={products} busy={busy} />
+                    )}
                 </section>
             ))}
 
             <p>Utan kollektion: {uncategorized.length} produkt(er)</p>
         </div>
+    );
+}
+
+function AddProductsForm({ collection, products, busy }) {
+    const available = products.filter((p) => !hasTag(p, collection.tag));
+
+    if (available.length === 0) return null;
+
+    return (
+        <details>
+            <summary>Lägg till produkter ({available.length} tillgängliga)</summary>
+
+            <Form method="post">
+                <input type="hidden" name="intent" value="add" />
+                <input type="hidden" name="tag" value={collection.tag} />
+
+                <ul>
+                    {available.map((product) => (
+                        <li key={product.id}>
+                            <label>
+                                <input type="checkbox" name="productIds" value={product.id} />{' '}
+                                {product.title}
+                            </label>
+                        </li>
+                    ))}
+                </ul>
+
+                <button type="submit" className="pill" disabled={busy}>
+                    {busy ? 'Sparar…' : 'Lägg till markerade'}
+                </button>
+            </Form>
+        </details>
     );
 }
