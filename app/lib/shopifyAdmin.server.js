@@ -108,3 +108,20 @@ export async function getCollectionsOverview(env) {
 
     return { collections, products, uncategorized };
 }
+
+export async function addTagToProducts(env, tag, productIds) {
+    for (let id of productIds) {
+        let data = await shopifyGraphQL(env, `
+            mutation AddTag($id: ID!, $tags: [String!]!) {
+                tagsAdd(id: $id, tags: $tags) {
+                    userErrors { field message }
+                }
+            }
+        `, { id, tags: [tag] });
+
+        let { userErrors } = data.tagsAdd;
+        if (userErrors.length > 0) {
+            throw new Error(userErrors.map((e) => e.message).join(", "));
+        }
+    }
+}
