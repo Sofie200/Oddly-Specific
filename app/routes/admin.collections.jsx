@@ -1,6 +1,10 @@
 import { Form, useActionData, useLoaderData } from 'react-router';
 import { requireAdmin } from '~/lib/admin';
-import { getCollectionsOverview, addTagToProducts } from '~/lib/shopifyAdmin.server';
+import {
+    getCollectionsOverview,
+    addTagToProducts,
+    removeTagFromProducts,
+} from '~/lib/shopifyAdmin.server';
 
 export async function loader({ context }) {
     requireAdmin(context);
@@ -17,12 +21,22 @@ export async function action({ request, context }) {
     requireAdmin(context);
 
     const form = await request.formData();
+    const intent = form.get('intent');
     const tag = form.get('tag');
     const productIds = form.getAll('productIds');
 
     try {
-        await addTagToProducts(context.env, tag, productIds);
-        return { message: `OK: lade till "${tag}" på ${productIds.length} produkt(er)` };
+        if (intent === 'add') {
+            await addTagToProducts(context.env, tag, productIds);
+            return { message: `OK: lade till "${tag}" på ${productIds.length} produkt(er)` };
+        }
+
+        if (intent === 'remove') {
+            await removeTagFromProducts(context.env, tag, productIds);
+            return { message: `OK: tog bort "${tag}" från ${productIds.length} produkt(er)` };
+        }
+
+        return { message: 'Okänd åtgärd' };
     } catch (error) {
         return { message: `Fel: ${error.message}` };
     }
@@ -50,7 +64,8 @@ export default function AdminCollections() {
                     </label>
                 ))}
 
-                <button type="submit">Lägg till tagg</button>
+                <button type="submit" name="intent" value="add">Lägg till tagg</button>{' '}
+                <button type="submit" name="intent" value="remove">Ta bort tagg</button>
             </Form>
 
             {result && <p>{result.message}</p>}

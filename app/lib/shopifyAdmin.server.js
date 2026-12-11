@@ -125,3 +125,20 @@ export async function addTagToProducts(env, tag, productIds) {
         }
     }
 }
+
+export async function removeTagFromProducts(env, tag, productIds) {
+    for (let id of productIds) {
+        let data = await shopifyGraphQL(env, `
+            mutation RemoveTag($id: ID!, $tags: [String!]!) {
+                tagsRemove(id: $id, tags: $tags) {
+                    userErrors { field message }
+                }
+            }
+        `, { id, tags: [tag] });
+
+        let { userErrors } = data.tagsRemove;
+        if (userErrors.length > 0) {
+            throw new Error(userErrors.map((e) => e.message).join(", "));
+        }
+    }
+}
