@@ -59,3 +59,52 @@ export async function getShopStatus(env) {
   `);
     return { name: data.shop.name, productCount: data.productsCount.count };
 }
+
+export async function getCollectionsOverview(env) {
+    let data = await shopifyGraphQL(env, `
+        query CollectionsOverview {
+            collections(first: 50, sortKey: TITLE) {
+                nodes {
+                    id
+                    title
+                    ruleSet {
+                        appliedDisjunctively
+                        rules { column relation condition }
+                    }
+                }
+            }
+            products(first: 100, sortKey: TITLE) {
+                nodes { id title tags }
+            }
+        }
+    `);
+
+    let products = data.products.nodes;
+
+    let collections = data.collections.nodes.map((collection) => {
+        // Taggarna som styr kollektionen, t.ex. ["cozy"]
+        let tagRules = (collection.ruleSet?.rules ?? [])
+            .filter((rule) => rule.column === "TAG" && rule.relation === "EQUALS")
+            .map((rule) => rule.condition);
+
+        // Bara kollektioner som styrs av EN tagg kan vi hantera säkert
+        let tag = tagRules.length === 1 ? tagRules[0] : null;
+
+        return {
+            id: collection.id,
+            title: collection.title,
+            tag,
+            products: tag ? products.filter((p) => p.tags.includes(tag)) : []
+        };
+    });
+
+    // Alla taggar som styr någon kollektion
+    let collectionTags = collections.map((c) => c.tag).filter(Boolean);
+
+    // Produkter utan någon av de taggarna
+    let uncategorized = products.filter(
+        (p) => !p.tags.some((t) => collectionTags.includes(t))
+    );
+
+    return { collections, products, uncategorized };
+}
