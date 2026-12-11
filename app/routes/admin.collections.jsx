@@ -5,6 +5,7 @@ import {
     addTagToProducts,
     removeTagFromProducts,
 } from '~/lib/shopifyAdmin.server';
+import { PageTitle } from '~/components/PageTitle';
 
 export async function loader({ context }) {
     requireAdmin(context);
@@ -43,36 +44,38 @@ export async function action({ request, context }) {
 }
 
 export default function AdminCollections() {
-    const data = useLoaderData();
-    const result = useActionData();
+    const { collections, uncategorized, error } = useLoaderData();
 
     return (
         <div className="catalog">
-            <h1>Test av getCollectionsOverview</h1>
+            <PageTitle breadcrumb={[{ label: 'Admin', to: '/admin' }, { label: 'Kollektioner' }]}>
+                Kollektioner
+            </PageTitle>
 
-            <Form method="post">
-                <p>
-                    <label>
-                        Tagg: <input name="tag" required defaultValue="test" />
-                    </label>
-                </p>
+            {error && <p role="alert">Fel: {error}</p>}
 
-                {data.products.map((product) => (
-                    <label key={product.id} style={{ display: 'block' }}>
-                        <input type="checkbox" name="productIds" value={product.id} />{' '}
-                        {product.title} – [{product.tags.join(', ')}]
-                    </label>
-                ))}
+            {collections.map((collection) => (
+                <section key={collection.id}>
+                    <h2>
+                        {collection.title}
+                        {collection.tag && ` (tagg: ${collection.tag})`}
+                    </h2>
 
-                <button type="submit" name="intent" value="add">Lägg till tagg</button>{' '}
-                <button type="submit" name="intent" value="remove">Ta bort tagg</button>
-            </Form>
+                    {!collection.tag ? (
+                        <p>Styrs av andra regler än en enda tagg – ändra i Shopify.</p>
+                    ) : collection.products.length === 0 ? (
+                        <p>Inga produkter.</p>
+                    ) : (
+                        <ul>
+                            {collection.products.map((product) => (
+                                <li key={product.id}>{product.title}</li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            ))}
 
-            {result && <p>{result.message}</p>}
-
-            <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.8rem' }}>
-                {JSON.stringify(data, null, 2)}
-            </pre>
+            <p>Utan kollektion: {uncategorized.length} produkt(er)</p>
         </div>
     );
 }
