@@ -96,7 +96,44 @@ export default function AdminCollections() {
                 </section>
             ))}
 
-            <p>Utan kollektion: {uncategorized.length} produkt(er)</p>
+            <section>
+                <h2>Utan kollektion ({uncategorized.length})</h2>
+
+                {uncategorized.length === 0 ? (
+                    <p>Alla produkter ligger i minst en kollektion.</p>
+                ) : (
+                    <Form method="post">
+                        <input type="hidden" name="intent" value="add" />
+
+                        <ul>
+                            {uncategorized.map((product) => (
+                                <li key={product.id}>
+                                    <label>
+                                        <input type="checkbox" name="productIds" value={product.id} />{' '}
+                                        {product.title}
+                                    </label>
+                                </li>
+                            ))}
+                        </ul>
+
+                        <label>
+                            Lägg markerade i:{' '}
+                            <select name="tag" required defaultValue="">
+                                <option value="" disabled>Välj kollektion</option>
+                                {collections
+                                    .filter((c) => c.tag)
+                                    .map((c) => (
+                                        <option key={c.id} value={c.tag}>{c.title}</option>
+                                    ))}
+                            </select>
+                        </label>{' '}
+
+                        <button type="submit" className="pill" disabled={busy}>
+                            {busy ? 'Sparar…' : 'Lägg till'}
+                        </button>
+                    </Form>
+                )}
+            </section>
         </div>
     );
 }
