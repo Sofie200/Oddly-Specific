@@ -1,6 +1,6 @@
 import {requireAdmin} from '~/lib/admin';
 import {PageTitle} from '~/components/PageTitle';
-import { useLoaderData } from 'react-router';
+import { Link, useLoaderData } from 'react-router';
 import { getShopStatus } from '~/lib/shopifyAdmin.server';
 import styles from '~/styles/AdminDashboard.module.css';
 
@@ -21,8 +21,8 @@ export async function loader({ context }) {
 const TOOLS = [
   {
     id: 'batch',
-    title: 'Batch',
-    text: 'Ändra pris, lager eller kollektion på flera ljus samtidigt.',
+    title: 'Manage collections',
+    text: 'Manage collections by adding/removing product tags in batches.',
     color: 'var(--color-terracotta)',
   },
   {
@@ -57,7 +57,9 @@ export default function AdminHome() {
           >
             <h2 className={styles.title}>{tool.title}</h2>
             <p className={styles.text}>{tool.text}</p>
-            <span className={styles.soon}>Kommer snart</span>
+            <Link className={styles.arrow} to="/admin/collections">
+              Manage <span aria-hidden="true">→</span>
+            </Link>
           </div>
         ))}
       </div>

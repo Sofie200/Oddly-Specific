@@ -34,3 +34,22 @@
     text-transform: uppercase;
     color: var(--color-accent);
 }
+
+.arrow {
+    font-size: 0.875rem;
+    letter-spacing: 0.1em;
+}
+
+.arrow:hover{
+    text-decoration: none;
+}
+
+.arrow span {
+    display: inline-block;
+    /* krävs för att transform ska fungera på en span */
+    transition: transform 0.3s ease;
+}
+
+.arrow:hover span {
+    transform: translateX(8px);
+}
