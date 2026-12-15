@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Form, useActionData, useLoaderData, useNavigation } from 'react-router';
 import { requireAdmin } from '~/lib/admin';
 import {
@@ -9,6 +10,8 @@ import {
 } from '~/lib/shopifyAdmin.server';
 import { hasTag } from '~/lib/tags';
 import { PageTitle } from '~/components/PageTitle';
+import { labelColor } from '~/lib/labelColors';
+import styles from '~/styles/AdminCollections.module.css';
 
 export async function loader({ context }) {
     requireAdmin(context);
@@ -26,10 +29,12 @@ export async function action({ request, context }) {
 
     const form = await request.formData();
     const intent = form.get('intent');
-    const tag = form.get('tag');
+    // getAll: en tagg från dolda fält, eller flera från kollektions-chipsen
+    const tags = form.getAll('tag');
+    const tagText = tags.join(', ');
     const productIds = form.getAll('productIds');
 
-    if (!tag || productIds.length === 0) {
+    if (tags.length === 0 || productIds.length === 0) {
         return { message: 'Välj minst en produkt (och en kollektion).' };
     }
 
@@ -39,11 +44,11 @@ export async function action({ request, context }) {
 
     try {
         if (intent === 'add') {
-            await addTagToProducts(context.env, tag, productIds);
-            message = `OK: lade till "${tag}" på ${productIds.length} produkt(er)`;
+            await addTagToProducts(context.env, tags, productIds);
+            message = `OK: lade till "${tagText}" på ${productIds.length} produkt(er)`;
         } else if (intent === 'remove') {
-            await removeTagFromProducts(context.env, tag, productIds);
-            message = `OK: tog bort "${tag}" från ${productIds.length} produkt(er)`;
+            await removeTagFromProducts(context.env, tags, productIds);
+            message = `OK: tog bort "${tagText}" från ${productIds.length} produkt(er)`;
         } else {
             return { message: 'Okänd åtgärd' };
         }
@@ -55,12 +60,12 @@ export async function action({ request, context }) {
     // 2. Logga vad som hände
     try {
         const titles = await getProductTitles(context.env, productIds);
-        await createLogEntry(context.env, { action: intent, tag, products: titles, status });
+        await createLogEntry(context.env, { action: intent, tag: tagText, products: titles, status });
     } catch (logError) {
         console.error('Kunde inte skriva till loggen:', logError);
     }
 
-    return { message };
+    return { message, ok: status === 'success' };
 }
 
 export default function AdminCollections() {
@@ -74,117 +79,186 @@ export default function AdminCollections() {
                 Manage collections
             </PageTitle>
 
-            {error && <p role="alert">Error: {error}</p>}
-            {result && <p role="status">{result.message}</p>}
+            {error && (
+                <p role="alert" className={`${styles.message} ${styles.messageError}`}>
+                    Error: {error}
+                </p>
+            )}
+            {result && (
+                <p
+                    role="status"
+                    className={`${styles.message} ${result.ok === false ? styles.messageError : ''}`}
+                >
+                    {result.message}
+                </p>
+            )}
 
-            {collections.map((collection) => (
-                <section key={collection.id}>
-                    <h2>
-                        {collection.title}
-                        {collection.tag && ` (tagg: ${collection.tag})`}
-                    </h2>
+            <div className={styles.grid}>
+                {/* Bara kollektioner som styrs av en tagg kan hanteras här – övriga döljs */}
+                {collections.filter((collection) => collection.tag).map((collection, index) => (
+                    <section
+                        key={collection.id}
+                        className={styles.frame}
+                        style={{ '--label': labelColor(index) }}
+                    >
+                        <div className={styles.card}>
+                            <header className={styles.header}>
+                                <h2 className={styles.title}>{collection.title}</h2>
+                            </header>
 
-                    {!collection.tag ? (
-                        <p>Styrs av andra regler än en enda tagg – ändra i Shopify.</p>
-                    ) : collection.products.length === 0 ? (
-                        <p>No products</p>
-                    ) : (
-                        <Form method="post">
-                            <input type="hidden" name="intent" value="remove" />
-                            <input type="hidden" name="tag" value={collection.tag} />
+                            {collection.products.length === 0 ? (
+                                <p className={styles.empty}>No products</p>
+                            ) : (
+                                <Form method="post" id={`remove-${collection.id}`}>
+                                    <input type="hidden" name="intent" value="remove" />
+                                    <input type="hidden" name="tag" value={collection.tag} />
 
-                            <ul>
-                                {collection.products.map((product) => (
-                                    <li key={product.id}>
-                                        <label>
-                                            <input type="checkbox" name="productIds" value={product.id} />{' '}
-                                            {product.title}
-                                        </label>
-                                    </li>
-                                ))}
-                            </ul>
+                                    <ul className={styles.list}>
+                                        {collection.products.map((product) => (
+                                            <li key={product.id} className={styles.item}>
+                                                <label>
+                                                    <input type="checkbox" name="productIds" value={product.id} />
+                                                    {product.title}
+                                                </label>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </Form>
+                            )}
 
-                            <button type="submit" className="pill" disabled={busy}>
-                                {busy ? 'Saving...' : 'Delete'}
-                            </button>
-                        </Form>
-                    )}
-                    {collection.tag && (
-                        <AddProductsForm collection={collection} products={products} busy={busy} />
-                    )}
+                            {/* Knapparna ligger UTANFÖR formuläret, eftersom modalen har ett eget
+                                formulär och formulär inte får ligga inuti varandra.
+                                form="..." kopplar Remove-knappen till formuläret ovanför ändå. */}
+                            <div className={styles.actions}>
+                                {collection.products.length > 0 && (
+                                    <button
+                                        type="submit"
+                                        form={`remove-${collection.id}`}
+                                        className={`pill pill--outline ${styles.small}`}
+                                        disabled={busy}
+                                    >
+                                        {busy ? 'Saving…' : 'Remove selected'}
+                                    </button>
+                                )}
+                                <AddProductsDialog collection={collection} products={products} busy={busy} />
+                            </div>
+                        </div>
+                    </section>
+                ))}
+
+                <section className={`${styles.frame} ${styles.full}`}>
+                    <div className={styles.card}>
+                        <header className={styles.header}>
+                            <h2 className={styles.title}>Without collection</h2>
+                            <span className={styles.tag}>{uncategorized.length} products</span>
+                        </header>
+
+                        {uncategorized.length === 0 ? (
+                            <p className={styles.empty}>All products belong to at least one collection.</p>
+                        ) : (
+                            <Form method="post">
+                                <input type="hidden" name="intent" value="add" />
+
+                                <ul className={styles.list}>
+                                    {uncategorized.map((product) => (
+                                        <li key={product.id} className={styles.item}>
+                                            <label>
+                                                <input type="checkbox" name="productIds" value={product.id} />
+                                                {product.title}
+                                            </label>
+                                        </li>
+                                    ))}
+                                </ul>
+
+                                {/* Välj en eller flera kollektioner – samma färger som korten ovanför */}
+                                <fieldset className={styles.chips}>
+                                    <legend className={styles.chipsLabel}>Add to</legend>
+                                    {collections
+                                        .filter((c) => c.tag)
+                                        .map((c, index) => (
+                                            <label
+                                                key={c.id}
+                                                className={styles.chip}
+                                                style={{ '--label': labelColor(index) }}
+                                            >
+                                                <input type="checkbox" name="tag" value={c.tag} />
+                                                {c.title}
+                                            </label>
+                                        ))}
+                                </fieldset>
+
+                                <div className={styles.actions}>
+                                    <button type="submit" className={`pill ${styles.small}`} disabled={busy}>
+                                        {busy ? 'Saving…' : 'Add selected'}
+                                    </button>
+                                </div>
+                            </Form>
+                        )}
+                    </div>
                 </section>
-            ))}
+            </div>
+        </div>
+    );
+}
 
-            <section>
-                <h2>Products without collection ({uncategorized.length})</h2>
+function AddProductsDialog({ collection, products, busy }) {
+    const dialogRef = useRef(null);
+    const available = products.filter((p) => !hasTag(p, collection.tag));
 
-                {uncategorized.length === 0 ? (
-                    <p>All products belong to at least one collection</p>
-                ) : (
-                    <Form method="post">
+    if (available.length === 0) return null;
+
+    const open = () => dialogRef.current.showModal();
+    const close = () => dialogRef.current.close();
+
+    return (
+        <>
+            <button type="button" className={`pill ${styles.small}`} onClick={open}>
+                + Add more
+            </button>
+
+            <dialog
+                ref={dialogRef}
+                className={styles.dialog}
+                aria-labelledby={`add-${collection.id}`}
+                onClick={(event) => {
+                    // Klick på den nedtonade bakgrunden träffar själva <dialog> – stäng då
+                    if (event.target === dialogRef.current) close();
+                }}
+            >
+                <div className={styles.dialogCard}>
+                    <header className={styles.header}>
+                        <h2 id={`add-${collection.id}`} className={styles.title}>
+                            Add to {collection.title}
+                        </h2>
+                        <span className={styles.tag}>{available.length} available</span>
+                    </header>
+
+                    <Form method="post" onSubmit={close}>
                         <input type="hidden" name="intent" value="add" />
+                        <input type="hidden" name="tag" value={collection.tag} />
 
-                        <ul>
-                            {uncategorized.map((product) => (
-                                <li key={product.id}>
+                        <ul className={`${styles.list} ${styles.columns}`}>
+                            {available.map((product) => (
+                                <li key={product.id} className={styles.item}>
                                     <label>
-                                        <input type="checkbox" name="productIds" value={product.id} />{' '}
+                                        <input type="checkbox" name="productIds" value={product.id} />
                                         {product.title}
                                     </label>
                                 </li>
                             ))}
                         </ul>
 
-                        <label>
-                            Add to:{' '}
-                            <select name="tag" required defaultValue="">
-                                <option value="" disabled>Choose collection</option>
-                                {collections
-                                    .filter((c) => c.tag)
-                                    .map((c) => (
-                                        <option key={c.id} value={c.tag}>{c.title}</option>
-                                    ))}
-                            </select>
-                        </label>{' '}
-
-                        <button type="submit" className="pill" disabled={busy}>
-                            {busy ? 'Saving...' : 'Add'}
-                        </button>
+                        <div className={`${styles.actions} ${styles.dialogActions}`}>
+                            <button type="button" className={`pill pill--outline ${styles.small}`} onClick={close}>
+                                Cancel
+                            </button>
+                            <button type="submit" className={`pill ${styles.small}`} disabled={busy}>
+                                Add to selected
+                            </button>
+                        </div>
                     </Form>
-                )}
-            </section>
-        </div>
-    );
-}
-
-function AddProductsForm({ collection, products, busy }) {
-    const available = products.filter((p) => !hasTag(p, collection.tag));
-
-    if (available.length === 0) return null;
-
-    return (
-        <details>
-            <summary>Add products ({available.length} available)</summary>
-
-            <Form method="post">
-                <input type="hidden" name="intent" value="add" />
-                <input type="hidden" name="tag" value={collection.tag} />
-
-                <ul>
-                    {available.map((product) => (
-                        <li key={product.id}>
-                            <label>
-                                <input type="checkbox" name="productIds" value={product.id} />{' '}
-                                {product.title}
-                            </label>
-                        </li>
-                    ))}
-                </ul>
-
-                <button type="submit" className="pill" disabled={busy}>
-                    {busy ? 'Saving...' : 'Add'}
-                </button>
-            </Form>
-        </details>
+                </div>
+            </dialog>
+        </>
     );
 }

@@ -21,7 +21,7 @@ export async function loader({ context }) {
 const TOOLS = [
   {
     id: 'batch',
-    title: 'Manage collections',
+    title: 'Manage collections (moments)',
     text: 'Manage collections by adding/removing product tags in batches.',
     color: 'var(--color-terracotta)',
   },

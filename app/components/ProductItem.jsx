@@ -2,13 +2,11 @@ import {Link} from 'react-router';
 import {Image, Money} from '@shopify/hydrogen';
 import {useVariantUrl} from '~/lib/variants';
 import {productLabelColor} from '~/lib/labelColors';
-import {getForLine} from '~/lib/forLine';
 import styles from './ProductItem.module.css';
 
 /**
  * Produktkort. Kortets ram får ljusets etikettfärg utifrån numret i
  * SKU:n (OSC-11 → färg nr 11), så den matchar etiketten var kortet än visas.
- * "For: ..." visas om produkten har en tagg som börjar med "for:".
  * @param {{
  *   product:
  *     | CollectionItemFragment
@@ -21,7 +19,6 @@ import styles from './ProductItem.module.css';
 export function ProductItem({product, loading, index = 0}) {
   const variantUrl = useVariantUrl(product.handle);
   const image = product.featuredImage;
-  const forLine = getForLine(product);
   return (
     <Link
       className={styles.card}
@@ -44,7 +41,6 @@ export function ProductItem({product, loading, index = 0}) {
           )}
         </div>
       </div>
-      {forLine ? <span className={styles.for}>For: {forLine}</span> : null}
       <h4 className={styles.title}>{product.title}</h4>
       <small className={styles.price}>
         <Money data={product.priceRange.minVariantPrice} />

@@ -119,7 +119,7 @@ export async function addTagToProducts(env, tag, productIds) {
                     userErrors { field message }
                 }
             }
-        `, { id, tags: [tag] });
+        `, { id, tags: [].concat(tag) }); // [].concat gör om en tagg eller en lista till en lista
 
         let { userErrors } = data.tagsAdd;
         if (userErrors.length > 0) {
@@ -136,7 +136,7 @@ export async function removeTagFromProducts(env, tag, productIds) {
                     userErrors { field message }
                 }
             }
-        `, { id, tags: [tag] });
+        `, { id, tags: [].concat(tag) }); // [].concat gör om en tagg eller en lista till en lista
 
         let { userErrors } = data.tagsRemove;
         if (userErrors.length > 0) {

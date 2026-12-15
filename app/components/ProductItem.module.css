@@ -53,15 +53,6 @@
     outline-offset: 3px;
 }
 
-.for {
-    margin-top: 0.9rem;
-    font-size: 0.65rem;
-    font-weight: 500;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
-    color: var(--color-accent);
-}
-
 .title {
     font-family: var(--font-headings);
     font-style: italic;
@@ -73,10 +64,6 @@
     @media (min-width: 45em) {
         font-size: 1.35rem;
     }
-}
-
-.for + .title {
-    margin-top: 0.3rem;
 }
 
 .card > .title:nth-child(2) {
