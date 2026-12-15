@@ -4,6 +4,8 @@ import {
     getCollectionsOverview,
     addTagToProducts,
     removeTagFromProducts,
+    getProductTitles,
+    createLogEntry,
 } from '~/lib/shopifyAdmin.server';
 import { hasTag } from '~/lib/tags';
 import { PageTitle } from '~/components/PageTitle';
@@ -27,21 +29,38 @@ export async function action({ request, context }) {
     const tag = form.get('tag');
     const productIds = form.getAll('productIds');
 
+    if (!tag || productIds.length === 0) {
+        return { message: 'Välj minst en produkt (och en kollektion).' };
+    }
+
+    // 1. Utför åtgärden
+    let status = 'success';
+    let message;
+
     try {
         if (intent === 'add') {
             await addTagToProducts(context.env, tag, productIds);
-            return { message: `OK: lade till "${tag}" på ${productIds.length} produkt(er)` };
-        }
-
-        if (intent === 'remove') {
+            message = `OK: lade till "${tag}" på ${productIds.length} produkt(er)`;
+        } else if (intent === 'remove') {
             await removeTagFromProducts(context.env, tag, productIds);
-            return { message: `OK: tog bort "${tag}" från ${productIds.length} produkt(er)` };
+            message = `OK: tog bort "${tag}" från ${productIds.length} produkt(er)`;
+        } else {
+            return { message: 'Okänd åtgärd' };
         }
-
-        return { message: 'Okänd åtgärd' };
     } catch (error) {
-        return { message: `Fel: ${error.message}` };
+        status = `error: ${error.message}`;
+        message = `Fel: ${error.message}`;
     }
+
+    // 2. Logga vad som hände
+    try {
+        const titles = await getProductTitles(context.env, productIds);
+        await createLogEntry(context.env, { action: intent, tag, products: titles, status });
+    } catch (logError) {
+        console.error('Kunde inte skriva till loggen:', logError);
+    }
+
+    return { message };
 }
 
 export default function AdminCollections() {
@@ -51,11 +70,11 @@ export default function AdminCollections() {
 
     return (
         <div className="catalog">
-            <PageTitle breadcrumb={[{ label: 'Admin', to: '/admin' }, { label: 'Kollektioner' }]}>
-                Kollektioner
+            <PageTitle breadcrumb={[{ label: 'Admin', to: '/admin' }, { label: 'Manage collections' }]}>
+                Manage collections
             </PageTitle>
 
-            {error && <p role="alert">Fel: {error}</p>}
+            {error && <p role="alert">Error: {error}</p>}
             {result && <p role="status">{result.message}</p>}
 
             {collections.map((collection) => (
@@ -68,7 +87,7 @@ export default function AdminCollections() {
                     {!collection.tag ? (
                         <p>Styrs av andra regler än en enda tagg – ändra i Shopify.</p>
                     ) : collection.products.length === 0 ? (
-                        <p>Inga produkter.</p>
+                        <p>No products</p>
                     ) : (
                         <Form method="post">
                             <input type="hidden" name="intent" value="remove" />
@@ -86,7 +105,7 @@ export default function AdminCollections() {
                             </ul>
 
                             <button type="submit" className="pill" disabled={busy}>
-                                {busy ? 'Sparar…' : 'Ta bort markerade'}
+                                {busy ? 'Saving...' : 'Delete'}
                             </button>
                         </Form>
                     )}
@@ -97,10 +116,10 @@ export default function AdminCollections() {
             ))}
 
             <section>
-                <h2>Utan kollektion ({uncategorized.length})</h2>
+                <h2>Products without collection ({uncategorized.length})</h2>
 
                 {uncategorized.length === 0 ? (
-                    <p>Alla produkter ligger i minst en kollektion.</p>
+                    <p>All products belong to at least one collection</p>
                 ) : (
                     <Form method="post">
                         <input type="hidden" name="intent" value="add" />
@@ -117,9 +136,9 @@ export default function AdminCollections() {
                         </ul>
 
                         <label>
-                            Lägg markerade i:{' '}
+                            Add to:{' '}
                             <select name="tag" required defaultValue="">
-                                <option value="" disabled>Välj kollektion</option>
+                                <option value="" disabled>Choose collection</option>
                                 {collections
                                     .filter((c) => c.tag)
                                     .map((c) => (
@@ -129,7 +148,7 @@ export default function AdminCollections() {
                         </label>{' '}
 
                         <button type="submit" className="pill" disabled={busy}>
-                            {busy ? 'Sparar…' : 'Lägg till'}
+                            {busy ? 'Saving...' : 'Add'}
                         </button>
                     </Form>
                 )}
@@ -145,7 +164,7 @@ function AddProductsForm({ collection, products, busy }) {
 
     return (
         <details>
-            <summary>Lägg till produkter ({available.length} tillgängliga)</summary>
+            <summary>Add products ({available.length} available)</summary>
 
             <Form method="post">
                 <input type="hidden" name="intent" value="add" />
@@ -163,7 +182,7 @@ function AddProductsForm({ collection, products, busy }) {
                 </ul>
 
                 <button type="submit" className="pill" disabled={busy}>
-                    {busy ? 'Sparar…' : 'Lägg till markerade'}
+                    {busy ? 'Saving...' : 'Add markerade'}
                 </button>
             </Form>
         </details>

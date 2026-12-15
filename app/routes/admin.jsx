@@ -17,7 +17,11 @@ export const meta = () => [
 ];
 
 /** Menyn i admin – fyll på med Batch, Logg osv. när de finns */
-const ADMIN_NAV = [{id: 'dashboard', title: 'Dashboard', url: '/admin'}];
+const ADMIN_NAV = [
+  { id: 'dashboard', title: 'Dashboard', url: '/admin' },
+  { id: 'collections', title: 'Manage collections', url: '/admin/collections' },
+  { id: 'logs', title: 'Logs', url: '/admin/logs' },
+];
 
 export default function AdminLayout() {
   const {isAdmin} = useLoaderData();

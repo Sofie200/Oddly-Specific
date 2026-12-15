@@ -144,3 +144,42 @@ export async function removeTagFromProducts(env, tag, productIds) {
         }
     }
 }
+
+export async function getProductTitles(env, productIds) {
+    let data = await shopifyGraphQL(env, `
+        query ProductTitles($ids: [ID!]!) {
+            nodes(ids: $ids) {
+                ... on Product { title }
+            }
+        }
+    `, { ids: productIds });
+
+    return data.nodes.filter(Boolean).map((node) => node.title);
+}
+
+export async function createLogEntry(env, { action, tag, products, status }) {
+    let data = await shopifyGraphQL(env, `
+        mutation CreateLogEntry($metaobject: MetaobjectCreateInput!) {
+            metaobjectCreate(metaobject: $metaobject) {
+                metaobject { id }
+                userErrors { field message }
+            }
+        }
+    `, {
+        metaobject: {
+            type: "batch_log",
+            fields: [
+                { key: "created_at", value: new Date().toISOString().replace(/\.\d{3}Z$/, "Z") },
+                { key: "action", value: action },
+                { key: "tag", value: tag },
+                { key: "products", value: products.join("\n") },
+                { key: "status", value: status }
+            ]
+        }
+    });
+
+    let { userErrors } = data.metaobjectCreate;
+    if (userErrors.length > 0) {
+        throw new Error(userErrors.map((e) => e.message).join(", "));
+    }
+}

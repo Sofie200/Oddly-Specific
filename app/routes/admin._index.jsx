@@ -11,9 +11,9 @@ export async function loader({ context }) {
 
   try {
     const shop = await getShopStatus(context.env);
-    return { status: `Ansluten till ${shop.name} - ${shop.productCount} produkter` };
+    return { status: `Connected to ${shop.name} - ${shop.productCount} products` };
   } catch (error) {
-    return { status: `Fel: ${error.message}` };
+    return { status: `Error: ${error.message}` };
   }
 }
 
@@ -46,7 +46,7 @@ export default function AdminHome() {
         Dashboard
       </PageTitle>
 
-      <p>{status}</p>
+      <p>{status}<br /><br /></p>
 
       <div className={styles.grid}>
         {TOOLS.map((tool) => (
