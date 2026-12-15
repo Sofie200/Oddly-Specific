@@ -27,8 +27,8 @@ const TOOLS = [
   },
   {
     id: 'log',
-    title: 'Logg',
-    text: 'Allt batch-funktionen gör, med tid och vad som ändrades.',
+    title: 'Log',
+    text: 'View all actions executed by the Manage collections functionality.',
     color: 'var(--color-ochre)',
   },
 ];
@@ -58,7 +58,7 @@ export default function AdminHome() {
             <h2 className={styles.title}>{tool.title}</h2>
             <p className={styles.text}>{tool.text}</p>
             <Link className={styles.arrow} to="/admin/collections">
-              Manage <span aria-hidden="true">→</span>
+              Go <span aria-hidden="true">→</span>
             </Link>
           </div>
         ))}

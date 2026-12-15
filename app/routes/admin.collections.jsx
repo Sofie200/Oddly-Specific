@@ -182,7 +182,7 @@ function AddProductsForm({ collection, products, busy }) {
                 </ul>
 
                 <button type="submit" className="pill" disabled={busy}>
-                    {busy ? 'Saving...' : 'Add markerade'}
+                    {busy ? 'Saving...' : 'Add'}
                 </button>
             </Form>
         </details>

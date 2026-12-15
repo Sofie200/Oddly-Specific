@@ -183,3 +183,21 @@ export async function createLogEntry(env, { action, tag, products, status }) {
         throw new Error(userErrors.map((e) => e.message).join(", "));
     }
 }
+
+export async function getLogEntries(env) {
+    let data = await shopifyGraphQL(env, `
+        query BatchLog {
+            metaobjects(type: "batch_log", first: 100, sortKey: "updated_at", reverse: true) {
+                nodes {
+                    id
+                    fields { key value }
+                }
+            }
+        }
+    `);
+
+    return data.metaobjects.nodes.map((node) => ({
+        id: node.id,
+        ...Object.fromEntries(node.fields.map((field) => [field.key, field.value]))
+    }));
+}

@@ -20,7 +20,7 @@ export const meta = () => [
 const ADMIN_NAV = [
   { id: 'dashboard', title: 'Dashboard', url: '/admin' },
   { id: 'collections', title: 'Manage collections', url: '/admin/collections' },
-  { id: 'logs', title: 'Logs', url: '/admin/logs' },
+  { id: 'log', title: 'Log', url: '/admin/log' },
 ];
 
 export default function AdminLayout() {
