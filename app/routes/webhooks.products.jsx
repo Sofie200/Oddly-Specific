@@ -1,7 +1,7 @@
 export async function action({ request }) {
 
     if (request.method !== "POST") {
-        return Response.json({ error: "Endast POST tillåtet" }, { status: 405 });
+        return Response.json({ error: "Only POST allowed" }, { status: 405 });
     }
 
     try {

@@ -35,7 +35,7 @@ export async function action({ request, context }) {
     const productIds = form.getAll('productIds');
 
     if (tags.length === 0 || productIds.length === 0) {
-        return { message: 'Välj minst en produkt (och en kollektion).' };
+        return { message: 'Select at least one product (and a collection).' };
     }
 
     // 1. Utför åtgärden
@@ -45,16 +45,16 @@ export async function action({ request, context }) {
     try {
         if (intent === 'add') {
             await addTagToProducts(context.env, tags, productIds);
-            message = `OK: lade till "${tagText}" på ${productIds.length} produkt(er)`;
+            message = `Added "${tagText}" to ${productIds.length} product(s)`;
         } else if (intent === 'remove') {
             await removeTagFromProducts(context.env, tags, productIds);
-            message = `OK: tog bort "${tagText}" från ${productIds.length} produkt(er)`;
+            message = `Removed "${tagText}" from ${productIds.length} product(s)`;
         } else {
-            return { message: 'Okänd åtgärd' };
+            return { message: 'Unknown action' };
         }
     } catch (error) {
         status = `error: ${error.message}`;
-        message = `Fel: ${error.message}`;
+        message = `Error: ${error.message}`;
     }
 
     // 2. Logga vad som hände

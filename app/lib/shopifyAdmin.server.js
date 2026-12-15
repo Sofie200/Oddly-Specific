@@ -26,7 +26,7 @@ async function getAccessToken(env) {
 
     let data = await response.json();
     if (!data.access_token) {
-        throw new Error("Kunde inte hämta token: " + JSON.stringify(data));
+        throw new Error("Could not get access token: " + JSON.stringify(data));
     }
 
     cachedToken = data.access_token;

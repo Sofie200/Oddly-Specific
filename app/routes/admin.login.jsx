@@ -13,7 +13,7 @@ export async function loader({ context }) {
 export async function action({ request, context }) {
     const form = await request.formData();
     if (form.get('password') !== context.env.ADMIN_PASSWORD) {
-        return { error: 'Fel lösenord – försök igen.' };
+        return { error: 'Wrong password – try again.' };
     }
     context.session.set('isAdmin', true);
     return redirect('/admin');
@@ -36,7 +36,7 @@ export default function AdminLogin() {
                     <Form method="post" className={styles.form}>
                         <div className={styles.field}>
                             <label htmlFor="password" className={styles.label}>
-                                Lösenord
+                                Password
                             </label>
                             <input
                                 id="password"
@@ -62,7 +62,7 @@ export default function AdminLogin() {
                             className={`pill ${styles.button}`}
                             disabled={isSubmitting}
                         >
-                            {isSubmitting ? 'Loggar in…' : 'Logga in'}
+                            {isSubmitting ? 'Logging in…' : 'Log in'}
                         </button>
                     </Form>
                 </div>

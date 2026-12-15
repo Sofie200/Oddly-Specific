@@ -34,7 +34,7 @@ export default function AdminLayout() {
             <NavLink
               to="/"
               className={headerStyles.logo}
-              aria-label="Till butiken"
+              aria-label="Back to the shop"
             >
               <span className={headerStyles.logoName}>Oddly Specific</span>
               <span className={headerStyles.logoSub}>Candle Co.</span>
@@ -52,7 +52,7 @@ export default function AdminLayout() {
                 ))}
               </nav>
               <NavLink to="/admin/logout" className="nav-link">
-                Logga ut
+                Log out
               </NavLink>
             </div>
           ) : null}
