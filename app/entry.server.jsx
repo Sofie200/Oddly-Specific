@@ -24,6 +24,10 @@ export default async function handleRequest(
     },
     styleSrc: ["'self'", 'https://cdn.shopify.com', 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+    scriptSrc: ["'self'", 'https://cdn.shopify.com', 'https://*.googletagmanager.com'],
+    imgSrc: ["'self'", 'https://cdn.shopify.com', 'https://*.google-analytics.com', 'https://*.googletagmanager.com'],
+    connectSrc: ["'self'", 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'],
+    frameSrc: ['https://www.googletagmanager.com'],
   });
 
   const body = await renderToReadableStream(

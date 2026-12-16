@@ -20,6 +20,7 @@ import {PageLayout} from './components/PageLayout';
  * This is important to avoid re-fetching root queries on sub-navigations
  * @type {ShouldRevalidateFunction}
  */
+
 export const shouldRevalidate = ({formMethod, currentUrl, nextUrl}) => {
   // revalidate when a mutation is performed e.g add to cart, login...
   if (formMethod && formMethod !== 'GET') return true;
@@ -157,6 +158,24 @@ export function Layout({children}) {
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
+        <script
+          async
+          nonce={nonce}
+          suppressHydrationWarning
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-W4RH439G"
+        />
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    `,
+          }}
+        />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <link rel="stylesheet" href={resetStyles}></link>
         <link rel="stylesheet" href={appStyles}></link>
@@ -164,6 +183,14 @@ export function Layout({children}) {
         <Links />
       </head>
       <body>
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-W4RH439G"
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+          />
+        </noscript>
         {children}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />
