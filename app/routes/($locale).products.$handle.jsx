@@ -98,7 +98,12 @@ export default function Product() {
 
   // Sets the search param to the selected variant without navigation
   // only when no search params are set in the url
-  useSelectedOptionInUrlParam(selectedVariant.selectedOptions);
+  // Skippa Shopifys automatiska "Title: Default Title" för produkter utan varianter
+  useSelectedOptionInUrlParam(
+    selectedVariant.selectedOptions.filter(
+      (option) => !(option.name === 'Title' && option.value === 'Default Title'),
+    ),
+  );
 
   // Get the product options array
   const productOptions = getProductOptions({
