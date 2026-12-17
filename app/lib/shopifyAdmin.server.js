@@ -112,37 +112,57 @@ export async function getCollectionsOverview(env) {
 }
 
 export async function addTagToProducts(env, tag, productIds) {
-    for (let id of productIds) {
-        let data = await shopifyGraphQL(env, `
-            mutation AddTag($id: ID!, $tags: [String!]!) {
-                tagsAdd(id: $id, tags: $tags) {
-                    userErrors { field message }
-                }
-            }
-        `, { id, tags: [].concat(tag) }); // [].concat gör om en tagg eller en lista till en lista
+    let succeeded = [];
+    let failed = [];
 
-        let { userErrors } = data.tagsAdd;
-        if (userErrors.length > 0) {
-            throw new Error(userErrors.map((e) => e.message).join(", "));
+    for (let id of productIds) {
+        try {
+            let data = await shopifyGraphQL(env, `
+                mutation AddTag($id: ID!, $tags: [String!]!) {
+                    tagsAdd(id: $id, tags: $tags) {
+                        userErrors { field message }
+                    }
+                }
+            `, { id, tags: [].concat(tag) });
+
+            let { userErrors } = data.tagsAdd;
+            if (userErrors.length > 0) {
+                throw new Error(userErrors.map((e) => e.message).join(", "));
+            }
+            succeeded.push(id);
+        } catch (error) {
+            failed.push({ id, message: error.message });
         }
     }
+
+    return { succeeded, failed };
 }
 
 export async function removeTagFromProducts(env, tag, productIds) {
-    for (let id of productIds) {
-        let data = await shopifyGraphQL(env, `
-            mutation RemoveTag($id: ID!, $tags: [String!]!) {
-                tagsRemove(id: $id, tags: $tags) {
-                    userErrors { field message }
-                }
-            }
-        `, { id, tags: [].concat(tag) }); // [].concat gör om en tagg eller en lista till en lista
+    let succeeded = [];
+    let failed = [];
 
-        let { userErrors } = data.tagsRemove;
-        if (userErrors.length > 0) {
-            throw new Error(userErrors.map((e) => e.message).join(", "));
+    for (let id of productIds) {
+        try {
+            let data = await shopifyGraphQL(env, `
+                mutation RemoveTag($id: ID!, $tags: [String!]!) {
+                    tagsRemove(id: $id, tags: $tags) {
+                        userErrors { field message }
+                    }
+                }
+            `, { id, tags: [].concat(tag) });
+
+            let { userErrors } = data.tagsRemove;
+            if (userErrors.length > 0) {
+                throw new Error(userErrors.map((e) => e.message).join(", "));
+            }
+            succeeded.push(id);
+        } catch (error) {
+            failed.push({ id, message: error.message });
         }
     }
+
+    return { succeeded, failed };
 }
 
 export async function getProductTitles(env, productIds) {
@@ -154,7 +174,7 @@ export async function getProductTitles(env, productIds) {
         }
     `, { ids: productIds });
 
-    return data.nodes.filter(Boolean).map((node) => node.title);
+    return data.nodes.map((node, index) => node?.title ?? productIds[index]);
 }
 
 export async function createLogEntry(env, { action, tag, products, status }) {
@@ -200,4 +220,30 @@ export async function getLogEntries(env) {
         id: node.id,
         ...Object.fromEntries(node.fields.map((field) => [field.key, field.value]))
     }));
+}
+
+export async function logBatchResult(env, { action, tag, succeeded, failed }) {
+    let entries = [];
+
+    if (succeeded.length > 0) {
+        entries.push({ ids: succeeded, status: "success" });
+    }
+    if (failed.length > 0) {
+        // Set tar bort dubbletter om flera produkter fick samma fel
+        let reasons = [...new Set(failed.map((f) => f.message))].join(", ");
+        entries.push({ ids: failed.map((f) => f.id), status: "error: " + reasons });
+    }
+
+    let allSaved = true;
+    for (let { ids, status } of entries) {
+        try {
+            let products = await getProductTitles(env, ids);
+            await createLogEntry(env, { action, tag, products, status });
+        } catch (error) {
+            console.error("Kunde inte skriva till loggen:", error);
+            allSaved = false;
+        }
+    }
+
+    return allSaved;
 }

@@ -5,8 +5,7 @@ import {
     getCollectionsOverview,
     addTagToProducts,
     removeTagFromProducts,
-    getProductTitles,
-    createLogEntry,
+    logBatchResult
 } from '~/lib/shopifyAdmin.server';
 import { hasTag } from '~/lib/tags';
 import { PageTitle } from '~/components/PageTitle';
@@ -29,7 +28,6 @@ export async function action({ request, context }) {
 
     const form = await request.formData();
     const intent = form.get('intent');
-    // getAll: en tagg från dolda fält, eller flera från kollektions-chipsen
     const tags = form.getAll('tag');
     const tagText = tags.join(', ');
     const productIds = form.getAll('productIds');
@@ -37,35 +35,36 @@ export async function action({ request, context }) {
     if (tags.length === 0 || productIds.length === 0) {
         return { message: 'Select at least one product (and a collection).' };
     }
+    if (intent !== 'add' && intent !== 'remove') {
+        return { message: 'Unknown action', ok: false };
+    }
 
     // 1. Utför åtgärden
-    let status = 'success';
-    let message;
-
-    try {
-        if (intent === 'add') {
-            await addTagToProducts(context.env, tags, productIds);
-            message = `Added "${tagText}" to ${productIds.length} product(s)`;
-        } else if (intent === 'remove') {
-            await removeTagFromProducts(context.env, tags, productIds);
-            message = `Removed "${tagText}" from ${productIds.length} product(s)`;
-        } else {
-            return { message: 'Unknown action' };
-        }
-    } catch (error) {
-        status = `error: ${error.message}`;
-        message = `Error: ${error.message}`;
-    }
+    const runBatch = intent === 'add' ? addTagToProducts : removeTagFromProducts;
+    const { succeeded, failed } = await runBatch(context.env, tags, productIds);
 
     // 2. Logga vad som hände
-    try {
-        const titles = await getProductTitles(context.env, productIds);
-        await createLogEntry(context.env, { action: intent, tag: tagText, products: titles, status });
-    } catch (logError) {
-        console.error('Kunde inte skriva till loggen:', logError);
+    const logged = await logBatchResult(context.env, {
+        action: intent, tag: tagText, succeeded, failed,
+    });
+
+    // 3. Berätta för administratören
+    const messages = [];
+    if (succeeded.length > 0) {
+        messages.push(
+            intent === 'add'
+                ? `Added "${tagText}" to ${succeeded.length} product(s).`
+                : `Removed "${tagText}" from ${succeeded.length} product(s).`,
+        );
+    }
+    if (failed.length > 0) {
+        messages.push(`${failed.length} product(s) failed: ${failed[0].message}.`);
+    }
+    if (!logged) {
+        messages.push('Warning: this could not be fully saved to the log.');
     }
 
-    return { message, ok: status === 'success' };
+    return { message: messages.join(' '), ok: failed.length === 0 && logged };
 }
 
 export default function AdminCollections() {

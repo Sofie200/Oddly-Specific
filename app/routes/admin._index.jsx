@@ -24,12 +24,16 @@ const TOOLS = [
     title: 'Manage collections (moments)',
     text: 'Manage collections by adding/removing product tags in batches.',
     color: 'var(--color-terracotta)',
+    linkname: 'Manage collections',
+    linkurl: '/admin/collections'
   },
   {
     id: 'log',
     title: 'Log',
     text: 'View all actions executed by the Manage collections functionality.',
     color: 'var(--color-ochre)',
+    linkname: 'View log',
+    linkurl: '/admin/log'
   },
 ];
 
@@ -57,8 +61,8 @@ export default function AdminHome() {
           >
             <h2 className={styles.title}>{tool.title}</h2>
             <p className={styles.text}>{tool.text}</p>
-            <Link className={styles.arrow} to="/admin/collections">
-              Go <span aria-hidden="true">→</span>
+            <Link className={styles.arrow} to={tool.linkurl}>
+              {tool.linkname} <span aria-hidden="true">→</span>
             </Link>
           </div>
         ))}
